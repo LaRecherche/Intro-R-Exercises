@@ -1,0 +1,178 @@
+---
+title: "STAT 2103 Homework 4"
+author: "Linden James"
+date: "`r Sys.Date()`"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+#### 1a.
+
+```{r}
+language <- read.csv("/Users/linde/Downloads/language.csv")
+ls_estimator <- lm(spoken_words ~ vocab_size, language)
+print(ls_estimator)
+```
+
+#### 1b.
+
+```{r}
+plot(x = language$vocab_size, 
+     y = language$spoken_words, 
+     xlab = "Infant Vocabulary Size", 
+     ylab = "# of Infant-Directed Words Spoken Daily", 
+     pch = 16, 
+     main = "Infant Vocab Size (x) vs. Infant-Directed Words (y) (Thousands)")
+
+abline(ls_estimator$coefficients, col = "blue")
+```
+
+#### 1c.
+
+In this context, the slope represents the predicted change in thousands of infant-directed words per vocabulary word, and the intercept represents the predicted number of daily infant-directed words when the vocabulary size is 0. According to the model, we can expect that for every vocabulary word that an infant has, there are 0.0335 thousand infant-directed words spoken in their household daily. Additionally, the model's intercept predicts that an infant with a vocabulary size of 0 words would have -2.6297 thousand infant-directed words in its household daily.
+
+#### 1d.
+
+The equation for a linear regression is: $Y = b_0 + (b_1)(x) + Epsilon$. To find a given Y value, we can use $Y_i = b_0 + (b_1)(x_i) + Epsilon_i$. So we can plug in 250 for $x_i$ and solve for $Y_i$: $Y_{250} = -2.6297 + (0.0335)(250) + Epsilon_i$. The expected value of $Epsilon_i$ is 0, so we solve the equation and get that $Y_{250} = 5.7453$. Since $Y$ is in the thousands, this translates to 5.7453 thousand infant-directed words.
+
+#### 1e.
+
+We can use the equation again to get: $Y_{5000} = -2.6297 + (0.0335)(5000) = 164.87$. So, the model predicts that an infant with a vocabulary size of 5,000 words would receive about 164.87 thousand words directed to it daily. However, this is not a reasonable assumption to make because it relies on extrapolation. The data provided only cover vocabulary sizes of a little over 400, so 5,000 words is difficult to defend.
+
+#### 1f.
+
+```{r}
+avg_vocab <- mean(language$vocab_size)
+print(avg_vocab)
+# Y_{261.8333} = -2.6297 + (0.0335)(261.8333) = 6.14171555 thousand 
+avg_spoken <- mean(language$spoken_words)
+print(avg_spoken) 
+
+# The model's predicted number of daily infant-directed words 
+# heard by an infant with average vocabulary size, 261.8333, 
+# is the same as the average number of infant-directed words 
+# heard by an infant. This makes sense, because the regression line 
+# always goes through the point (sample average of x, sample average of y). 
+```
+
+#### 2a.
+
+```{r}
+set.seed(321)
+x_vals <- runif(n = 10, min = 5, max = 8)
+error <- rnorm(n = 10, mean = 0, sd = 5)
+y_vals <- -10 + 6*x_vals + error
+hw4_df <- data.frame(x = x_vals, y = y_vals)
+estimator_2a <- lm(y ~ x, hw4_df)
+print(estimator_2a)
+
+# The estimated slope is 5.211, and the estimated intercept is -2.684. 
+```
+
+#### 2b.
+
+```{r}
+plot(x = hw4_df$x, y = hw4_df$y, xlab = "x", ylab = "y", pch = 16) 
+abline(estimator_2a$coefficients, col = "blue")
+abline(a = -10, b = 6, col = "red")
+```
+
+#### 3a.
+
+```{r}
+set.seed(321)
+x_vals_3 <- runif(n = 100, min = 5, max = 8)
+error_3 <- rnorm(n = 100, mean = 0, sd = 5)
+y_vals_3 <- -10 + 6*x_vals_3 + error_3
+hw4_df_3 <- data.frame(x = x_vals_3, y = y_vals_3)
+estimator_3a <- lm(y ~ x, hw4_df_3)
+print(estimator_3a)
+
+# The estimated slope is 5.508, and the estimated intercept is -6.634. 
+```
+
+#### 3b.
+
+```{r}
+plot(x = hw4_df_3$x, y = hw4_df_3$y, xlab = "x", ylab = "y", pch = 16) 
+abline(estimator_3a$coefficients, col = "blue")
+abline(a = -10, b = 6, col = "red")
+
+# The estimated slope from part 2 is similar to the one from 
+# part 3, except that the slope from part 3 is slightly larger, 
+# and the intercept from part 3 is slightly smaller 
+# (more negative). The estimates from question 3 are
+# more similar to the true values. 
+```
+
+#### 4a.
+
+```{r}
+set.seed(321)
+x_vals_4 <- runif(n = 10, min = 5, max = 8)
+error_4 <- rnorm(n = 10, mean = 0, sd = 1)
+y_vals_4 <- -10 + 6*x_vals_4 + error_4
+hw4_df_4 <- data.frame(x = x_vals_4, y = y_vals_4)
+estimator_4a <- lm(y ~ x, hw4_df)
+print(estimator_4a)
+
+# The estimated slope is 5.842, and the estimated intercept is -8.537. 
+```
+
+#### 4b.
+
+```{r}
+plot(x = hw4_df_4$x, y = hw4_df_4$y, xlab = "x", ylab = "y", pch = 16) 
+abline(estimator_4a$coefficients, col = "blue")
+abline(a = -10, b = 6, col = "red")
+
+# The estimated slope from part 2 is similar to the one 
+# from part 4, except that the slope from part 4 is moderately
+# larger, and the intercept from part 3 is moderately smaller 
+#(more negative). The estimates from question 4 are more 
+# similar to the true values. 
+```
+
+#### 5a.
+
+```{r}
+set.seed(321)
+x_vals_5 <- runif(n = 10, min = -25, max = 25)
+error_5 <- rnorm(n = 10, mean = 0, sd = 5)
+y_vals_5 <- -10 + 6*x_vals_5 + error_5
+hw4_df_5 <- data.frame(x = x_vals_5, y = y_vals_5)
+estimator_5a <- lm(y ~ x, hw4_df_5)
+print(estimator_5a)
+
+# The estimated slope is 5.953, and the estimated intercept is -7.809.
+```
+
+#### 5b.
+
+```{r}
+plot(x = hw4_df_5$x, y = hw4_df_5$y, xlab = "x", ylab = "y", pch = 16) 
+abline(estimator_5a$coefficients, col = "blue")
+abline(a = -10, b = 6, col = "red")
+
+# The estimated slope from part 2 is much smaller than the estimated 
+# slope from part 5, and the estimated intercept from part 2 is much 
+# bigger (less negative) than the estimated intercept from part 5. The 
+# estimates from question 5 are more similar to the true values.
+```
+
+#### 5c.
+
+```{r}
+q2_var <- var(hw4_df$x)
+q5_var <- var(hw4_df_5$x)
+cat("Question 2 variance:", q2_var, "Question 5 Variance:", q5_var)
+
+# The variance from part 5 is larger than the variance from 
+# part 2, both when doing the calculations in R and when 
+# doing doing them by hand. 
+```
+
+![](images/HW%204%20Var%20Calcs-12.jpg)

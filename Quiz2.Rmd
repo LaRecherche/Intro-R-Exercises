@@ -1,0 +1,132 @@
+---
+title: "Quiz 2"
+author: "Linden James"
+date: "`r Sys.Date()`"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+Set Up/Load Data:
+
+```{r, include=FALSE}
+library(tidyverse)
+```
+
+```{r}
+urban_df <- read.csv("/Users/linde/Downloads/urban_data.csv", stringsAsFactors = T)
+
+actual_urban_df <- urban_df %>% 
+  drop_na() 
+```
+
+Question 1:
+
+```{r}
+# Define trade-off score 
+actual_urban_df$tradeoff_score <- (urban_df$median_income / 1000) - (urban_df$cost_of_living_index / 2)
+```
+
+```{r}
+# Find region with largest variability in tradeoff scores 
+region_var <- actual_urban_df %>%
+  group_by(region) %>%
+  summarise(tradeoff_sd = sd(tradeoff_score)) %>%
+  arrange(desc(tradeoff_sd))
+
+print(region_var)
+# The region with the largest variability in tradeoff scores is the South region. 
+```
+
+```{r}
+# Within the South region, identify the city whose tradeoff_score deviates the most from the regional average 
+south_avg <- mean(actual_urban_df$tradeoff_score[actual_urban_df$region == "South"])
+south_cities <- actual_urban_df %>%
+  filter(region == "South") %>%
+  mutate(deviation = abs(tradeoff_score - south_avg)) %>%
+  arrange(desc(deviation))
+
+print(head(south_cities)) 
+
+# Okay I don't know why Delaware is listed as being in the South, 
+# but apparently the city in the South whose tradeoff_score deviates the most from the regional average is City_2934. 
+```
+
+Question 2:
+
+```{r}
+# Identify the best value cities 
+# Best value = median_income above the national average median_income; 
+# crime rate below the national median crime_rate; 
+# and resident_satisfaction in the top 25%. 
+
+# Define criteria 
+national_avg_income <- mean(actual_urban_df$median_income)
+national_median_crime <- median(actual_urban_df$crime_rate)
+resident_satisfaction_75 <- quantile(actual_urban_df$resident_satisfaction, 0.75)
+
+# Filter the data 
+best_value_cities <- actual_urban_df %>%
+  filter(median_income > national_avg_income,
+         crime_rate < national_median_crime,
+         resident_satisfaction >= resident_satisfaction_75)
+
+print(head(best_value_cities))
+
+# Here are the best values cities: 
+```
+
+```{r}
+# Identify the state with the highest concentration of best value 
+# cities relative to its total number of cities 
+state_bvtotal <- best_value_cities %>%
+  group_by(state) %>%
+  summarise(bv_total = n())
+
+state_citiestotal <- actual_urban_df %>%
+  group_by(state) %>%
+  summarise(cities_total = n())
+
+state_conc <- merge(state_bvtotal, state_citiestotal, by = "state") %>%
+  mutate(concentration = bv_total / cities_total) %>%
+  arrange(desc(concentration))
+
+print(head(state_conc)) 
+# The state with the highest concentration of best value cities 
+# relative to its total number of cities is New Jersey. 
+```
+
+Question 3:
+
+```{r}
+# Find the coefficient of variation for each region 
+region_cv <- actual_urban_df %>%
+  group_by(region) %>%
+  summarise(median_income_mean = mean(median_income),
+            median_income_sd = sd(median_income)) %>%
+  mutate(coefficient_of_variation = median_income_sd / median_income_mean) %>%
+  arrange(coefficient_of_variation)
+
+print(region_cv)
+
+```
+
+```{r}
+# Identify region with lowest variation (most stable economies) in median_income 
+
+# The region with the lowest variation in median income is the Northeast, 
+# because it has the lowest coefficient of variation. I see this visually, 
+# but will also write code: 
+
+lowest_cv_region <- region_cv %>%
+  filter(coefficient_of_variation == min(coefficient_of_variation))
+
+print(lowest_cv_region)
+
+# I had to look up whether min() or max() would be appropriate because 
+# I wasn't sure if a lower value of coefficient of variation meant 
+# more or less variation. I used this website: 
+# https://www.6sigma.us/six-sigma-in-focus/coefficient-of-variation/ 
+```

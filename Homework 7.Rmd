@@ -1,0 +1,167 @@
+---
+title: "STAT 2103 Homework 7"
+author: "Linden James"
+date: "`r Sys.Date()`"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(tidyverse)
+```
+
+Load all data:
+
+```{r}
+cosmetics_df <- read.csv("/Users/linde/Downloads/CosmeticsSales.csv")
+rentals_df <- read.csv("/Users/linde/Downloads/rentals.csv")
+senic_df <- read.csv("/Users/linde/Downloads/SENIC.csv")
+hw7q4_df <- read.csv("/Users/linde/Downloads/HW7Q4.csv")
+```
+
+Question 1:
+
+```{r}
+# Model - Displays  
+cos1 <- lm(sales ~ displays, data = cosmetics_df) 
+summary(cos1)
+```
+
+```{r}
+# Model - Local Ads  
+cos2 <- lm(sales ~ localads, data = cosmetics_df) 
+summary(cos2)
+```
+
+```{r}
+# Model - National Ads 
+cos3 <- lm(sales ~ nationalads, data = cosmetics_df) 
+summary(cos3)
+```
+
+```{r}
+# Model - Displays + Local Ads 
+cos4 <- lm(sales ~ displays + localads, data = cosmetics_df) 
+summary(cos4)
+```
+
+```{r}
+# Model - Displays + National Ads 
+cos5 <- lm(sales ~ displays + nationalads, data = cosmetics_df) 
+summary(cos5)
+```
+
+```{r}
+# Model - Local Ads + National Ads 
+cos6 <- lm(sales ~ localads + nationalads, data = cosmetics_df) 
+summary(cos6)
+```
+
+The model with the the largest adjusted $R^2$ value is the model using displays and national ads as the predictors. The regression equation for this model is: $sales = 1.02 + 1.52(displays) + 0.74(nationalads)$. The model's adjusted $R^2$ value is 0.7246.
+
+Question 2:
+
+2a)
+
+```{r}
+rent_model <- lm(RentalRate ~ OperatingExpense + SquareFootage + Age + VacancyRates, data = rentals_df) 
+summary(rent_model)
+```
+
+2b) This model is not very useful, as the adjusted $R^2$ value is only 0.56.
+
+$H_0$: $X_1$ = $X_2$ = $X_3$ = $X_4$ = 0.
+
+$H_1$: At least one of ($X_1$, $X_2$, $X_3$, $X_4$) $\neq$ 0.
+
+2c)
+
+```{r}
+summary(rent_model) 
+
+# The p-value is 7.272e-14, and with a rejection threshold of 5%, I reject
+# the null hypothesis and conclude that at least one of the predictor 
+# variables has a nonzero coefficient. 
+```
+
+2d)
+
+```{r}
+red_rent_model <- lm(RentalRate ~ OperatingExpense + SquareFootage, data = rentals_df)
+anova(red_rent_model, rent_model) 
+
+# The p-value is 1.003e-08. Thus, I reject the null hypothesis 
+# that B3 = B4 = 0, and conclude that at least one of either "Age" 
+# or "VacancyRates" does provide additional information about the RentalRate, 
+# in the context of a linear model that also uses OperatingExpense 
+# and SquareFootage as predictors. 
+```
+
+Question 3:
+
+3a)
+
+```{r}
+ggplot(data = senic_df) +
+geom_histogram(aes(x = IR, y = ..density..),
+               fill = "#ff1d68", 
+               binwidth = 0.2, 
+               color = "black") + 
+  labs(title = "Infection Risk Density", x = "Infection Risk", y = "Density") + 
+  theme_minimal() + 
+geom_density(aes(x = IR),
+             alpha = 0.5,
+             fill = "#685dce")
+```
+
+3b)
+
+```{r}
+beds_IR_model <- lm(IR ~ Beds, data = senic_df)
+summary(beds_IR_model)
+
+# The slope of this model is 0.003, and the intercept is 3.724. 
+# Interpretation: the model allows us to say that a 1 unit increase 
+# in Beds is associated with a 0.003 unit increase in IR. 
+```
+
+3c)
+
+```{r}
+full_IR_model <- lm(IR ~ Age + Stay + Beds + Services + Nurses, data = senic_df)
+summary(full_IR_model)
+
+# The coefficient for the number of beds in this full model is the same 
+# as the reduced model's slope: -0.003. Interpretation: Beyond what is 
+# already captured by the other predictors, the model allows allows us 
+# to say that a 1 unit increase in Beds is associated with a a 0.003 unit decrease in IR. 
+```
+
+3d)
+
+```{r}
+ex_hospital <- data.frame(Stay = 7, Age = 45, Beds = 550, Nurses = 115, Services = 40)
+predict(beds_IR_model, ex_hospital)
+```
+
+```{r}
+predict(full_IR_model, ex_hospital)
+```
+
+The prediction made using the full model is smaller than the prediction made using the model that took Beds as its sole predictor.
+
+Question 4)
+
+4a)
+
+```{r}
+q4_model <- lm(y ~ x1 + x2 + x3 + x4 + x5 + x6 + x7 + x8 + x9 + x10, data = hw7q4_df)
+summary(q4_model) 
+
+# With an alpha of 0.05, I would reject the null hypothesis and conclude 
+# that the coefficient of x10 is nonzero. 
+```
+
+4b) Using the same output above, I see that the p-value for the new hypothesis test is 0.2147. Thus, I fail to reject the null hypothesis that the coefficient of any of the predictors is 0.
+
+4c) The conclusions in 4a) and 4b) do contradict each other, and this is because that for a series of individual tests, the likelihood of Type 1 error (incorrectly rejecting the null hypothesis) is higher.

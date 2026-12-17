@@ -1,0 +1,148 @@
+---
+title: "Homework 10"
+author: "Linden James"
+date: "`r Sys.Date()`"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(nlme)
+```
+
+#### Load Data
+
+```{r}
+passengers_df <- read.csv("/Users/linde/Downloads/passengers.csv")
+chlorine_df <- read.csv("/Users/linde/Downloads/chlorine.csv")
+eggsales_df <- read.csv("/Users/linde/Downloads/eggsales.csv")
+```
+
+#### 1a)
+
+```{r}
+plot(x = passengers_df$passengers, xlab = "Index", ylab = "# of Passengers", col = "red", pch = 16)
+```
+
+Comment: it seems like the \# of passengers seems to be increasing overall across the 35 weeks, with a few weeks of steady increase or decrease at a time.
+
+#### 1b)
+
+```{r}
+y <- passengers_df$passengers
+n <- length(y)
+x_vals <- y[1:(n - 1)]
+y_vals <- y[2:n]
+
+plot(x_vals, y_vals,
+     xlab = "i",
+     ylab = "i + 1",
+     pch = 16, col = "blue")
+```
+
+Comment: it does seem like there is a positive correlation between observation i and observation i + 1, suggesting serial correlation.
+
+#### 1c)
+
+```{r}
+# Make neater 
+q1_data <- data.frame(y_vals = y_vals, x_vals = x_vals)
+
+q1_model <- gls(y_vals ~ x_vals, data = q1_data, correlation = corAR1(form = ~1))
+print(q1_model$coefficients)
+```
+
+Intercept: 2.96e+04
+
+Slope: 9.69e-02
+
+#### 1d)
+
+```{r}
+pass33k <- predict(q1_model, newdata = data.frame(x_vals = 33000), interval = "prediction")
+pass33k
+```
+
+The model predicts that, for an airport that had 33,000 passengers in the previous week, there would be 32,843 passengers this week.
+
+#### 1e)
+
+```{r}
+pass36 <- predict(q1_model, newdata = data.frame(x_vals = passengers_df$passengers[35]))
+pass36
+```
+
+The model predicts that for week 36, the airport would have 33,437 passengers.
+
+#### 2a)
+
+```{r}
+plot(x = chlorine_df$chlorine, xlab = "Index", ylab = "Chlorine ppm", col = "pink", pch = 16)
+```
+
+Comment: It seems like there might a slight, if existent, upward trend in the data.
+
+#### 2b)
+
+```{r}
+acf(chlorine_df, main = "Autocorrelation")
+```
+
+```{r}
+pacf(chlorine_df, main = "Partial Autocorrelation")
+```
+
+#### 2c)
+
+The partial autocorrelation model shows that after lag 2, there seems to be no extremely significant extra autocorrelation. So, an AR(2) model would be appropriate.
+
+#### 3a)
+
+```{r}
+ols_model <- lm(Sales ~ Price, data = eggsales_df)
+print(ols_model$coefficients)
+```
+
+Intercept: 11.24
+
+Slope: -1.72
+
+#### 3b)
+
+```{r}
+plot(ols_model$residuals, type="l6", xlab='Index',
+ylab='Residual', main = "Residuals vs. Index", col = "darkgreen")
+points(ols_model$residuals, col = "darkgreen")
+abline(h=0, lty=2, col="gray")
+```
+
+#### 3c)
+
+```{r}
+n_q2 <-length(ols_model$residuals)
+plot(x = ols_model$residuals[1:n_q2-1], y = ols_model$residuals[2:n_q2],
+xlab='Residual t', ylab='Residual t+1',
+main = "Residuals vs. Lagged Residuals")
+
+```
+
+#### 3d)
+
+```{r}
+pacf(ols_model$residuals, main = "Partial Autocorrelation of OLS Model residuals")
+```
+
+#### 3e)
+
+Yes: it seems that there is AR(1) correlation structure. The plot in 3b) shows the residuals increasing with the index; the plot in 3c) shows the residual at t+1 increasing with t; and the plot in 3d) shows an autocorrelation of \~0.65 at lag 1.
+
+#### (optional) 3f)
+
+```{r}
+q3_model <- gls(Sales ~ Price, data = eggsales_df, correlation = corAR1(form = ~1))
+print(q3_model$coefficients)
+```
+
+Intercept: 11.87
+
+Slope: -1.95

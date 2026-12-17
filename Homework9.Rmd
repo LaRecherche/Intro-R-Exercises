@@ -1,0 +1,215 @@
+---
+title: "STAT 2103 Homework 9"
+author: "Linden James"
+date: "`r Sys.Date()`"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(tidyverse) 
+library(patchwork)
+```
+
+#### Load/Tidy Data
+
+```{r}
+missile_df <- read.csv("/Users/linde/Downloads/missile.csv") 
+nlsy_df <- read.csv("/Users/linde/Downloads/NLSY79.csv")
+```
+
+```{r}
+missile_tidy <- missile_df %>% 
+  mutate(Result = case_when(  
+    Result %in% c("Success") ~ 1,
+    Result %in% c("Failure") ~ 0))
+```
+
+```{r}
+nlsy_tidy <- nlsy_df %>% 
+  mutate(gender = case_when(  
+    gender %in% c("man") ~ 1,
+    gender %in% c("woman") ~ 0))
+```
+
+#### Question 1
+
+```{r}
+missile_model <- glm(Result ~ Months, family = "binomial", data = missile_tidy)
+summary(missile_model)
+```
+
+Conclusions: these data do not suggest an increase in the probability of a successful missile test over time, as the Z values are smaller than \|1.96\|. Moreover, the estimated b1 for months is very small.
+
+#### Question 2
+
+##### 2a)
+
+```{r}
+# Create histograms 
+# Income distribution for people who attended grad school 
+yesgradplot <- ggplot(data = subset(nlsy_tidy, gradschool == 1)) + 
+  geom_histogram(aes(x = FamilyIncome, fill = "#ff6ec7")) + 
+  
+  labs(
+    title = "Family Income of Respondents Who Attended Graduate School", 
+    x = "Income (Thousands of USD)", 
+    y = "Count") + 
+  
+  theme_minimal()
+
+# Income distribution for people who did not attend grad school 
+nogradplot <- ggplot(data = subset(nlsy_tidy, gradschool == 0)) + 
+  geom_histogram(aes(x = FamilyIncome, fill = "#ff6ec7")) + 
+  
+  labs(
+    title = "Family Income of Respondents Who Did Not Attend Graduate School", 
+    x = "Income (Thousands of USD)", 
+    y = "Count") + 
+  
+  theme_minimal()
+
+# Combine plots
+yesgradplot / nogradplot
+```
+
+Respondents who went to grad school had a slightly less left-skewed distribution of family income. Across both groups, though, the distribution of family income leans more towards the left.
+
+##### 2b)
+
+```{r}
+# Fit the logistic regression model 
+q2_model1 <- glm(gradschool ~ FamilyIncome, family = "binomial", data = nlsy_tidy)
+summary(q2_model1)$coefficients
+```
+
+The estimated b0 is: -2.559
+
+The estimated b1 is: 0.033
+
+##### 2c)
+
+```{r}
+# log(0.5/1 - 0.5) = -2.559 + 0.033x 
+# log(1) = -2.559 + 0.033x 
+# 0 = -2.559 + 0.033x 
+# 2.559 = 0.033x 
+cat("in USD terms:", (2.559/0.033)*1000, "; in problem terms:", (2.559/0.033), "; max possible income in data:", max(nlsy_df$FamilyIncome))
+```
+
+When the family income is equal to \$77,545, the estimated probability of attending graduate school is 0.5. This makes little sense, since the maximum value of FamilyIncome is 75.001.
+
+##### 2d)
+
+```{r}
+# Predicted probability 
+predict(q2_model1, newdata = data.frame(FamilyIncome = 75.001), type = "response")
+```
+
+```{r}
+# Fraction of respondents with family income 75.001 who attended grad school 
+nlsy_df %>% 
+  filter(FamilyIncome == 75.001) %>% 
+  summarise(fraction = mean(gradschool))
+```
+
+The predicted probability of attending graduate school for respondents with a family income of \$75,001 is 0.488. Among survey respondents with a family income of \$75,001, 39% of them went to grad school. This is a difference of about 10 percentage points, which indicates that the model may fit poorly and may not be calibrated.
+
+##### 2e)
+
+```{r}
+# New model 
+q2_model2 <- glm(gradschool ~ FamilyIncome + reading + gender, family = "binomial", data = nlsy_tidy)
+summary(q2_model2)$coefficients 
+```
+
+The b0 is -7.467. This means that for a woman (baseline category) respondent with a reading score of 0, family income of 0, and a reading score of 0, would have log odds of -7.467 (and a (2.718\^-7.467)/(1 + (2.718\^-7.467)) = 0.0006 probability) of attending graduate school.
+
+The b1 for family income: 0.022. This means that the expected difference in log odds for a \$1,000 difference in family income is 0.022.
+
+The b1 for reading: 0.419. This means that the expected difference in log odds for a 1 point difference in reading score is 0.419.
+
+The b1 for gender: 0.013. This means that the model predicts that, over a woman, a man would have an expected difference in log odds of 0.013.
+
+##### 2f)
+
+```{r}
+# Model 1 probability 
+predict(q2_model1, newdata = data.frame(FamilyIncome = 10, reading = 14, gender = 0), type = "response")
+```
+
+```{r}
+# Model 2 probability 
+predict(q2_model2, newdata = data.frame(FamilyIncome = 10, reading = 14, gender = 0), type = "response")
+```
+
+Whereas the model with just income predicts that a person meeting the criteria would have a 0.098 probability of going to grad school, the full model predicts that a person meeting the criteria would have a 0.199 probability of going to grad school. This difference does make sense, as the reduced model's predictions seem to be very differently scaled than those of the full model (which makes sense, because your prediction as to whether a student would go to grad school would be different if you knew their reading score and gender in addition to their family income).
+
+##### 2g)
+
+$H_0$: $X_2 = X_3 = 0$
+
+$H_1$: at least one of $X_2$ or $X_3 \neq 0$
+
+```{r}
+# Hypothesis test 
+anova(q2_model1, q2_model2, test = "Chisq")
+```
+
+Conclusions: I reject the null hypothesis and conclude that either reading scores, gender, or both, significantly improves our ability to predict probability of attending graduate school, in a model that also accounts for family income.
+
+#### Optional Practice:
+
+a)  
+
+```{r}
+practice_model <- lm(gradschool ~ FamilyIncome, data = nlsy_tidy)
+summary(practice_model)$coefficients
+```
+
+```{r}
+q3_income <- data.frame(FamilyIncome = c(10, 20, 30, 40, 50, 60, 70))
+```
+
+b)  
+
+```{r}
+q3_income$lin_pred <- predict(practice_model, newdata = q3_income)
+q3_income$log_pred <- predict(q2_model1, newdata = q3_income, type = "response")
+
+q3plot_df <- q3_income %>%
+  pivot_longer(cols = c(lin_pred, log_pred),
+               names_to = "model", values_to = "pred_prob") %>%
+  
+  mutate(model = case_when(
+    model == "lin_pred" ~ "Linear",
+    model == "log_pred" ~ "Logistic",
+    TRUE ~ model))
+```
+
+```{r}
+ggplot(q3plot_df, aes(x = FamilyIncome, y = pred_prob, color = model)) +
+  
+  geom_point(size = 3) +
+  
+  scale_color_manual(
+    values = c("Linear" = "#1b9e77", "Logistic" = "#ff6ec7")) +
+  
+  labs(title = "Probability of Attending Grad School by Family Income",
+       x = "Family Income (Thousands of USD)",
+       y = "Predicted Probability",
+       color = "Model") +
+  
+  theme_minimal()
+```
+
+```{r}
+plot(x = nlsy_tidy$FamilyIncome, y = practice_model$residuals, 
+     main = "Linear Residuals vs. Family Income", 
+     xlab = "Family Income (Thousands of USD)", 
+     ylab = "Linear Model Residuals")
+```
+
+Based on this plot, it seems that the assumption of a true population linear relationship is violated. The residuals look the way they do because the response variable can only take values of 0 or 1; so, the distance between the prediction by the linear model and the actual binary value is the distance from either 0 or 1. Additionally, the lines seem to have a negative slope, and fewer values at higher income values.
+
+d)  It's still not okay to use the linear model, because even if they predict similar values, the relationship is not linear, as evidenced by the plot of the residuals.

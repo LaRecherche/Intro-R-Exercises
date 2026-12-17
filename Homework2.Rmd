@@ -1,0 +1,139 @@
+---
+title: "STAT 2103 HW 2"
+author: "Linden James"
+date: "2025-09-17"
+output:
+  pdf_document: default 
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(tinytex)
+```
+
+## Question 1
+
+#### a)
+
+```{r}
+scores_df <- read.csv("/Users/linde/Downloads/scores.csv")
+hist(scores_df$math, breaks = 20, prob = TRUE, 
+     xlab = "Scores", ylim = c(0, 0.0035),
+     main = "Normal Curve Over Histogram")
+
+curve(dnorm(x, mean = 505, sd = 125), add = TRUE)
+```
+
+#### b)
+
+```{r}
+simulation <- rnorm(2000, mean = 505, sd = 125)
+below_200 <- mean(simulation < 200)
+above_800 <- mean(simulation > 800)
+below_200
+above_800
+```
+
+#### c)
+
+I would say that yes, the SAT math scores follow a normal (505, (125\^2)) distribution. In part A, the normal curve traced the outline of the histogram pretty neatly, indicating it is a reasonably good fit. Additionally, in part b I saw that the fraction of math scores below the permitted bounds (200 - 800) was consistently less than 3%. This supports the idea that the math scores follow a normal distribution, as there tend to be fewer values at the extreme ends of the bell curve. The fact that the data is based on 2000 samples is a bonus, because even if the data didn't follow a normal distribution at an n of, say, 10, the Central Limit Theorem states that at large values of n like 2000, the distribution will be \~normal.
+
+## Question 2
+
+#### a)
+
+```{r}
+#P(X >= 1), AKA 1 - P(X <= 1), X ~ Binom(5, 0.13)
+1 - pbinom(q = 0, size = 5, prob = 0.13)
+```
+
+#### b)
+
+```{r}
+# P(X >= 10) AKA 1 - P(X <= 9), X ~ Binom(50, 0.13)
+1 - pbinom(q = 9, size = 50, prob= 0.13)
+```
+
+#### c)
+
+```{r}
+# P(X >= 2) >= 0.8, X ~ Binom(?, 0.13) AKA P(X <= 1) <= 0.2, X ~ Binom(?, 0.13) 
+n <- 1:1000
+q_vals <- qbinom(p = 0.2, size = n, prob = 0.13)
+min(n[q_vals >= 2])
+
+```
+
+Linden - submit this HW so as not to worry about it later, but go to Monday office hours to check in about why the following didn't work:
+
+n \<- 1:1000
+
+qbinom(p = 0.8, size = n, prob = 0.87)
+
+min(n[qvals \<= 1])
+
+```{r}
+# P(X >= 2) >= 0.8. X ~ Binom(?, 0.13)
+n <- 1:1000
+
+q_vals <- qbinom(p = 0.2, size = n, prob = 0.13)
+
+max(n[q_vals <= 1])
+```
+
+From what I could find online, it's because the distribution isn't symmetric (evident from the small prob value). But more explanation would be helpful. Maybe with visuals.
+
+## Question 3
+
+#### a)
+
+```{r}
+# P(commute time <= x) = 0.95 AKA the probability that the commute time is equal to x (unknown time) is 95% 
+qnorm(p = 0.95, mean = 30, sd = 8)
+```
+
+9am - 43 minutes = 8:17am. You should leave by 8:17am to have a 95% probability of arriving to school by 9am.
+
+#### b)
+
+```{r}
+# P
+qnorm(p = 0.95, mean = 30, sd = (8/sqrt(5)))
+```
+
+In order to ensure that on average over 5 days you arrive by 9am with at least 95% probability, you should leave by 9am - 51 minutes = 8:09am. Shoutout to Ruchira for helping me through this one. I'm attaching a picture of the thought process behind this question so that I can return to it if I want to reuse the methodology.
+
+![](images/StDev%20vs.%20SEM.jpg)
+
+## Question 4
+
+#### a)
+
+If the true probability were 0.5, then I would expect a sample of 80 turtles to contain (80)(0.5) = 40 females.
+
+#### b)
+
+```{r}
+# P(X >= 50) AKA 1 - P(X<=49), X ~ Binom(80, 0.5)
+1 - pbinom(49, 80, 0.5)
+```
+
+#### c)
+
+```{r}
+z_score <- qnorm(p = 0.975, mean = 0, sd = 1)
+proportion = 50/80 
+stdev <- sqrt((proportion*(1 - proportion))/80)
+margin_of_error <- z_score*stdev 
+lower_ci <- proportion - margin_of_error 
+upper_ci <- proportion + margin_of_error 
+lower_ci 
+upper_ci
+
+```
+
+I am 95% confident that the true proportion of turtles that are female is between 0.519 and 0.731.
+
+#### d)
+
+I don't think that the true proportion is actually 0.5. In part c, I see that the confidence interval lower bound is 0.52, which is above 0.5, the expected true proportion. Additionally, Ruchira helped me think through part b could support this statement: we can think of it as a p-value problem. The null hypothesis is that the true proportion of turtles that are female is 0.5. Part b asks us to find the probability that, assuming the null hypothesis is true, at least 50 turtles of 80 are female (proportion \>= 0.625). We get a significant p-value (\< 0.05). This allows us to reject the null hypothesis and provides evidence to support the alternative hypothesis that the true proportion of female turtles is not 0.5.

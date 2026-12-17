@@ -1,0 +1,208 @@
+---
+title: "STAT 2103 Homework 8"
+author: "Linden James"
+date: "`r Sys.Date()`"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(tidyverse)
+library(car)
+```
+
+Load data:
+
+```{r}
+cosmetics_df <- read.csv("/Users/linde/Downloads/CosmeticsSales.csv")
+iq_df <- read.csv("/Users/linde/Downloads/kid_iq.csv")
+houston_df <- read.csv("/Users/linde/Downloads/HoustonChronicle.csv")
+```
+
+#### Question 1
+
+1a)
+
+```{r}
+# Displays + Local Ads 
+ggplot(data = cosmetics_df, 
+       aes(x = displays, y = localads)) + 
+  
+  geom_point(color = "#8970d3", size = 2) + 
+  
+  labs(
+    title = "Displays vs. Local Ads",
+    x = "Displays", 
+    y = "Local Ads") + 
+  
+  theme_classic()
+```
+
+```{r}
+# Displays + National Ads 
+ggplot(data = cosmetics_df, 
+       aes(x = displays, y = nationalads)) + 
+  
+  geom_point(color = "#8970d3", size = 2) + 
+  
+  labs(
+    title = "Displays vs. National Ads",
+    x = "Displays", 
+    y = "National Ads") + 
+  
+  theme_classic()
+```
+
+```{r}
+# Local Ads + National Ads 
+ggplot(data = cosmetics_df, 
+       aes(x = localads, y = nationalads)) + 
+  
+  geom_point(color = "#8970d3", size = 2) + 
+  
+  labs(
+    title = "Local Ads vs. National Ads",
+    x = "Local Ads", 
+    y = "National Ads") + 
+  
+  theme_classic()
+```
+
+The "displays" and "localads" predictors appear to be highly correlated.
+
+1b)
+
+```{r}
+# Create linear model 
+fullq1_model <- lm(sales ~ displays + localads + nationalads, data = cosmetics_df)
+
+# Find the VIFs 
+vif(fullq1_model)
+```
+
+The VIF results do suggest collinearity issues, as the values for both "displays" and "localads" are much larger than "1".
+
+1c)
+
+```{r}
+confint(fullq1_model, level=0.95)
+```
+
+The 95% confidence interval for the slope coefficient of the "displays" variable in the full model is: (-0.468, 2.399).
+
+1d)
+
+```{r}
+# Create new linear model 
+redq1_model <- lm(sales ~ displays + nationalads, data = cosmetics_df)
+
+# Find the new VIFs 
+vif(redq1_model)
+```
+
+The new VIFs are very close to 1, suggesting that there are no collinearity issues now.
+
+1e)
+
+```{r}
+confint(redq1_model, level=0.95)
+```
+
+The 95% confidence interval for the slope coefficient of the "displays" variable in the reduced model is: (1.179, 1.866). This is much smaller than the result obtained in 1c).
+
+#### Question 2
+
+2a)
+
+```{r}
+# Make the model 
+q2_model1 <- lm(kid_iq ~ mom_age, data = iq_df)
+summary(q2_model1)
+```
+
+```{r}
+# Scatterplot with regression line 
+ggplot(data = iq_df, 
+       aes(x = mom_age, y = kid_iq)) + 
+  
+  geom_point(color = "#8970d3", size = 2) + 
+  
+  labs(
+    title = "Mom Age vs. Kid IQ",
+    x = "Mom Age", 
+    y = "Kid IQ") + 
+  
+  geom_abline(slope = 0.8403, intercept = 67.7827, color = "#069494", linewidth = 2) + 
+  
+  theme_classic()
+```
+
+2b) In the model from 2a), the slope is 0.8403 and the intercept is 67.7827. Slope interpretation: if mother A was 1 year older than Mother B was when they gave birth, then the model predicts that Mother A's kid would have an IQ 0.8403 IQ points higher than Mother B's kid. Intercept interpretation: when a mother is 0 years old at time of birth, then the model predicts that her kid's IQ will be 67.7827.
+
+2c)
+
+```{r}
+# Make the new model 
+q2_model2 <- lm(kid_iq ~ mom_age + mom_educ, data = iq_df)
+summary(q2_model2)
+```
+
+In this new model, the slopes are: 0.2877 for "mom_age", 9.9365 for a "mom_educ" of HS, 8.8416 for a "mom_educ" of associate, and 17.6809 for a "mom_educ" of bachelor+. The intercept is 72.2360.
+
+Slope interpretations: when categorical variables are predictors, the coefficients represent how much the y-values of the categorical predictor associated with it differ from the y values associated with the y-values of the baseline categorical predictor. So, if Mother A was 1 year older than Mother B when they gave birth, and both obtained less than a high school diploma, the model predicts that Mother A's kid would have an IQ 0.2877 higher than that of Mother B's kid; a kid whose mother who obtained a high school diploma is predicted to have an IQ that is 9.9365 points higher than a kid whose mother obtained less than a high school diploma; a kid whose mother who obtained an associate's degree is predicted to have an IQ that is 8.8416 points higher than a kid whose mother obtained less than a high school diploma, and a kid whose mother obtained at least a bachelor's degree is predicted to have an IQ that is 17.6809 points higher than a kid whose mother obtained less than a high school diploma.
+
+Intercept interpretation: With categorical variables as predictors, the y-intercept represents the average y-value for the baseline category. So, the model predicts that a kid with a mother who was 0 years old at time of birth and who obtained less than a high school diploma would have an IQ of 72.2360.
+
+#### Question 3
+
+3a) Just Income
+
+```{r}
+q3_model1 <- lm(Y ~ X, data = houston_df)
+summary(q3_model1)
+```
+
+The coefficients are: a slope of 0.076, and an intercept of 2.914.
+
+3b) Yes, I would conclude that the percentage of students repeating the first grade differs across schools with a different percentage of low-income students, because the p-value for the slope coefficient is significant (\<6.47e-05).
+
+3c) Just Year
+
+```{r}
+q3_model2 <- lm(Y ~ Year, data = houston_df)
+summary(q3_model2) 
+```
+
+The coefficients are: a slope of 1.205, and an intercept of 5.474.
+
+3d) No, I would not conclude that the percentage of students repeating the first grade differs between the two years in the data set, because the p-value for the slope coefficient is non-significant (0.102).
+
+3e) Income and Year and Interaction
+
+Check for heteroscedasticity (only needed for inference, but good practice):
+
+```{r}
+q3_model3 <- lm(Y ~ X*Year, data = houston_df) # looks the same both ways 
+plot(x = houston_df$X, Y = q3_model3$Residuals, pch = 16, col = "purple")
+```
+
+```{r}
+summary(q3_model3)
+```
+
+Conclusions: No, the association between percentage of students repeating first grade and percentage of low-income students does not differ between the two years in the data set, because the p-value for the interaction term's coefficient is non-significant (0.63066).
+
+#### Question 4
+
+4a) IV is correct, because if you treat the regression line equation as a system of equations, where you're solving for each predictor, you see that at GPA values below 3.5, a bilingual code of 0 is associated with higher income, whereas at GPA values above 3.5, a bilingual code of 0 is associated with lower income.
+
+4b)
+
+```{r}
+pred_income <- 50 + (20*3.9) + (0.07*112) + (35*1) + (0.01*3.9*112) - (10*3.9*1)
+print(pred_income)
+```
+
+The predicted income is \$136,208.
+
+4c) I disagree with the statement for 2 reasons: 1) 0.01 is not a trivial coefficient in the context of this problem, as the response variable's unit is thousands of dollars; 2) the p-value for the interaction term's coefficient could be significantly small, thus supporting the notion that the relationship between IQ and income varies depending on GPA.

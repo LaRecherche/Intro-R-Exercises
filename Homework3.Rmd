@@ -1,0 +1,120 @@
+---
+title: "STAT 2103 Homework 3"
+author: "Linden James"
+date: "`r Sys.Date()`"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## Problem 1
+
+![](images/File_000.png){width="500"}
+
+```{r}
+# CI formula = statistic +/- margin of error 
+# First, calculate margin of error 
+# Margin of of error formula = Z-score * stdev/(sqrt(sample size)) 
+z_score <- qnorm(0.995)
+moe <- z_score * (96/sqrt(576))
+CI_lower <- 133 - moe 
+CI_upper <- 133 + moe 
+CI <- cat(CI_lower, CI_upper)
+CI
+```
+
+## Problem 2
+
+![](images/File_000%20(3).png){width="500"}
+
+## Problem 3
+
+![](images/File_000%20(1).png){width="500"}
+
+```{r}
+# Part A 
+# Null hypothesis: the true proportion of Sudanese babies with 
+# low birth weight is less than or equal to the true proportion 
+# of American babies with low birth weight. 
+
+# Alternative hypothesis: the true proportion of Sudanese babies 
+# with low birth weight is greater than the true proportion of 
+# American babies with low birth weight. 
+```
+
+```{r}
+# Part B 
+# Z score formula = (sample proportion - null proportion)/
+# (sqrt(null proportion*(1-null proportion))/sample size)
+# z_score <- ((23/209) - 0.07)/(sqrt(0.07*(1-0.07))/209) 
+z_score <- 0.04/0.0176488882
+pval_rev <- pnorm(z_score, 0, 1)
+pval <- 1-pval_rev
+pval
+```
+
+```{r}
+# Part C 
+# At a significance threshold of 0.05, I reject the null hypothesis. 
+# At a significance threshold of 0.01, I fail to reject the null hypothesis. 
+```
+
+## Problem 4
+
+![](images/File_000%20(2).png){width="500"}
+
+```{r}
+# Part A 
+# Null hypothesis: the true average amount of vitamin b6 
+# in the population of the company's pills is equal to 50 mg. 
+
+# Alternative hypothesis: the true average amount of vitamin 
+# b6 in the population of the company's pills is less than 50 mg. 
+```
+
+```{r}
+# Part B 
+# First have to find the sample mean and sample stdev 
+vitaminb <- read.csv("/Users/linde/Downloads/vitaminb.csv")
+vitaminb_mean <- mean(vitaminb$x)
+vitaminb_sd <- sd(vitaminb$x)
+
+# Now can calculate t score 
+# t score formula = (sample mean - null mean)/(sample stdev/(sqrt(sample size)))
+t_score <- (vitaminb_mean - 50)/(vitaminb_sd/(sqrt(33)))
+pval_4 <- pt(t_score, df = 32)
+pval_4
+```
+
+```{r}
+# Part C 
+# I used the t distribution because: the population distribution
+# was not assumed to be normal, the sample size was at least 30 (33), 
+# and the variance was unknown. 
+```
+
+```{r}
+# Part D 
+# With a rejection threshold of p = 0.05, I reject the null hypothesis. 
+```
+
+## Problem 5
+
+```{r}
+# Part A 
+cars <- read.csv("/Users/linde/Downloads/cars.csv")
+plot(x = cars$weight, 
+     y = cars$acceleration, 
+     xlab = "Car Weight", 
+     ylab = "Car Acceleration", 
+     pch = 8) # the little stars are fun 
+abline(a = 5.4713, b = 0.0004)
+```
+
+```{r}
+# Part B 
+bestfit_cars <- lm(acceleration~weight, data = cars)
+bestfit_cars$coefficients
+```

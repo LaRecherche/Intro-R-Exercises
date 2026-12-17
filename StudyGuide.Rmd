@@ -1,0 +1,237 @@
+---
+title: "Study Guide"
+author: "Linden James"
+date: "2025-09-29"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+# Statistics Cheat Sheet: Confidence Intervals, Hypothesis Tests & Probability in R
+
+---
+
+## 1. **Confidence Intervals (CI)**
+
+### A. **For the Mean (Known σ, Normal Distribution)**
+**Formula:**
+\[
+CI = \bar{x} \pm z^* \frac{\sigma}{\sqrt{n}}
+\]
+
+- \(\bar{x}\) = sample mean
+- \(\sigma\) = population standard deviation
+- \(n\) = sample size
+- \(z^*\) = critical value from standard normal for desired confidence level (e.g., 1.96 for 95%)
+
+**By Hand:**
+1. Find \(z^*\) (use z-table or memorize common critical values: 1.645 (90%), 1.96 (95%), 2.576 (99%))
+2. Compute margin of error: \(z^* \times (\sigma/\sqrt{n})\)
+3. CI is \(\bar{x} \pm\) margin of error
+
+**In R:**
+```r
+z_star <- qnorm(1 - alpha/2)         # alpha = 0.01 for 99%, 0.05 for 95%, 0.10 for 90%
+moe <- z_star * (sigma / sqrt(n))
+CI_lower <- xbar - moe
+CI_upper <- xbar + moe
+c(CI_lower, CI_upper)
+```
+
+### B. **For the Mean (Unknown σ, Use t-distribution)**
+**Formula:**
+\[
+CI = \bar{x} \pm t^* \frac{s}{\sqrt{n}}
+\]
+- \(s\) = sample standard deviation
+- \(t^*\) = critical value from t-distribution, df = n - 1
+
+**In R:**
+```r
+t_star <- qt(1 - alpha/2, df = n - 1)
+moe <- t_star * (s / sqrt(n))
+c(xbar - moe, xbar + moe)
+```
+
+### C. **For a Proportion**
+**Formula:**
+\[
+CI = \hat{p} \pm z^* \sqrt{ \frac{\hat{p}(1 - \hat{p})}{n} }
+\]
+- \(\hat{p}\) = sample proportion
+
+**In R:**
+```r
+phat <- y / n
+se <- sqrt(phat * (1 - phat) / n)
+moe <- z_star * se
+c(phat - moe, phat + moe)
+```
+
+---
+
+## 2. **Hypothesis Testing**
+
+### A. **Z-Test for Mean (Known σ)**
+**Test Statistic:**
+\[
+z = \frac{\bar{x} - \mu_0}{\sigma / \sqrt{n}}
+\]
+- \(\mu_0\) = hypothesized mean
+
+**p-value (one-sided, less):** `pnorm(z)`
+**p-value (one-sided, greater):** `1 - pnorm(z)`
+**p-value (two-sided):** `2 * min(pnorm(z), 1 - pnorm(z))`
+
+### B. **t-Test for Mean (Unknown σ)**
+**Test Statistic:**
+\[
+t = \frac{\bar{x} - \mu_0}{s / \sqrt{n}}
+\]
+- Use t-distribution, df = n - 1
+
+**In R:**
+```r
+t_stat <- (xbar - mu0) / (s / sqrt(n))
+# One-sided left: pt(t_stat, df)
+# One-sided right: 1 - pt(t_stat, df)
+# Two-sided: 2 * min(pt(t_stat, df), 1 - pt(t_stat, df))
+```
+Or just use:
+```r
+t.test(x, mu = mu0, alternative = "less") # or "greater", "two.sided"
+```
+
+### C. **Proportion Test (Large n)**
+**Test Statistic:**
+\[
+z = \frac{\hat{p} - p_0}{ \sqrt{ p_0 (1 - p_0) / n } }
+\]
+- \(p_0\) = hypothesized proportion
+
+**In R:**
+```r
+z_stat <- (phat - p0) / sqrt(p0 * (1 - p0) / n)
+# p-value: 1 - pnorm(z_stat) (for >), pnorm(z_stat) (for <)
+```
+Or use:
+```r
+prop.test(y, n, p = p0, alternative = "greater", correct = FALSE)
+```
+
+---
+
+## 3. **Standardizing (Z-scores)**
+\[
+Z = \frac{X - \mu}{\sigma}
+\]
+- Use to convert any normal variable to standard normal
+
+---
+
+## 4. **Key R Functions**
+
+| Function   | Purpose                                         | Example                       |
+|------------|-------------------------------------------------|-------------------------------|
+| `pnorm`    | Cumulative probability (left of x) for normal   | `pnorm(1.65)`                 |
+| `qnorm`    | Quantile (x value at cumulative p) for normal   | `qnorm(0.95)`                 |
+| `pt`       | Cumulative probability for t-distribution       | `pt(2.1, df = 10)`            |
+| `qt`       | Quantile for t-distribution                     | `qt(0.975, df = 20)`          |
+| `pbinom`   | Cumulative probability for binomial             | `pbinom(5, size = 10, prob = 0.3)` |
+| `qbinom`   | Quantile for binomial                           | `qbinom(0.8, size = 10, prob = 0.5)` |
+
+**Notes:**
+- `pnorm(x)` = \( P(Z \leq x) \)  
+- `qnorm(p)` = value \( x \) such that \( P(Z \leq x) = p \)  
+- For right-tail: \( P(Z > x) = 1 - pnorm(x) \)
+- `pbinom(q, size, prob)` = \( P(X \leq q) \) for \( X \sim Binomial(size, prob) \)
+- For right-tail: \( P(X > q) = 1 - pbinom(q, size, prob) \)
+
+---
+
+## 5. **General Workflow: CI or Hypothesis Test**
+
+### **A. For CI:**
+1. Identify parameter (mean or proportion), and whether σ/population variance is known.
+2. Use correct formula (z or t).
+3. Compute sample statistic, standard error.
+4. Find correct critical value.
+5. Compute interval.
+
+### **B. For Hypothesis Test:**
+1. State \( H_0 \) and \( H_A \).
+2. Compute test statistic (z or t).
+3. Find p-value (using normal or t-distribution).
+4. Compare p-value to α (significance level).
+5. Draw conclusion.
+
+---
+
+## 6. **Example Quick Reference**
+
+### **A. 95% CI for Mean, Known σ**
+```r
+xbar <- mean(x)
+sigma <- 10
+n <- length(x)
+z_star <- qnorm(0.975)
+moe <- z_star * sigma / sqrt(n)
+c(xbar - moe, xbar + moe)
+```
+### **B. One-sided t-test (unknown σ)**
+```r
+t.test(x, mu = mu0, alternative = "less") # for H_A: mu < mu0
+```
+
+### **C. 99% CI for Proportion**
+```r
+phat <- y / n
+z_star <- qnorm(0.995)
+se <- sqrt(phat * (1 - phat) / n)
+c(phat - z_star*se, phat + z_star*se)
+```
+
+### **D. Probability that Normal X > k**
+```r
+# P(X > k), X ~ N(mu, sigma^2)
+pnorm(k, mean = mu, sd = sigma, lower.tail = FALSE)
+```
+
+### **E. Binomial Probability**
+```r
+# P(X <= k), X ~ Binom(size, prob)
+pbinom(k, size = n, prob = p)
+# P(X > k)
+1 - pbinom(k, size = n, prob = p)
+```
+
+---
+
+## 7. **Distributions: When to Use What**
+
+| Situation                 | Distribution      | R Function   | Notes                      |
+|---------------------------|-------------------|--------------|----------------------------|
+| Known σ, mean of normal   | Normal (z)        | pnorm/qnorm  | Large n, or σ known        |
+| Unknown σ, mean           | t-distribution    | pt/qt        | Small n, σ unknown         |
+| Proportion (large n)      | Normal (z)        | pnorm/qnorm  | np, n(1-p) ≥ 10            |
+| Counts (fixed n, two outcomes) | Binomial     | pbinom/qbinom| Discrete variables         |
+
+---
+
+## 8. **Critical z-values (Common confidence levels)**
+
+| Confidence Level | z*     |
+|------------------|--------|
+| 90%              | 1.645  |
+| 95%              | 1.96   |
+| 99%              | 2.576  |
+
+## 9. **Critical t-values**
+
+- Use `qt(1 - alpha/2, df)` for the right t* value.
+
+---
+
+**Keep this handy for exams and assignments!**

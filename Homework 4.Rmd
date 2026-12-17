@@ -1,0 +1,288 @@
+---
+title: "STAT 2102 Homework 4"
+author: "Linden James"
+date: "`r Sys.Date()`"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(tidyverse)
+library(car)
+library(patchwork)
+```
+
+***Load data/Prep:***
+
+```{r}
+# Initial dataset 
+ameshousing_df <- read.csv("/Users/linde/OneDrive/Desktop/Columbia/RStudio/StatComp/ames_housing.csv", stringsAsFactors = T) 
+
+# Drop columns I don't want + add Rooms 
+ames_df <- ameshousing_df %>% 
+  select(Sale_Price, Neighborhood, Roof_Style, Fence, TotRms_AbvGrd, Gr_Liv_Area) %>% 
+  mutate(Rooms = case_when(
+    TotRms_AbvGrd %in% 2:4 ~ "2-4", 
+    TotRms_AbvGrd %in% 5:8 ~ "5-8", 
+    TotRms_AbvGrd >= 9 ~ "9+")) 
+
+# Preparation for question 3 
+CollegeCreek <- ames_df %>%
+  filter(Neighborhood == "College_Creek") %>%
+  select(Sale_Price)
+
+NorthAmes <- ames_df %>%
+  filter(Neighborhood == "North_Ames") %>%
+  select(Sale_Price)
+
+# Preparation for question 4 
+q4_df <- ames_df %>% 
+  mutate(Rooms = case_when(
+    TotRms_AbvGrd %in% 2:4 ~ "2-4", 
+    TotRms_AbvGrd %in% 5:8 ~ "5-8", 
+    TotRms_AbvGrd >= 9 ~ "9+")) %>% 
+  count(Rooms) %>%
+  mutate(percent = 100 * n / sum(n)) %>% 
+  mutate(Rooms = factor(Rooms, levels = c("2-4", "5-8", "9+")))
+```
+
+***1.1***
+
+$H_0$: $\mu_{Ames SalePrice} = 210,000$
+
+$H_1$: $\mu_{Ames SalePrice} \neq 210,000$
+
+```{r}
+# t-test 
+print(t.test(x = ames_df$Sale_Price,
+       alternative= "two.sided", 
+       mu = 210000, 
+       conf.level = 0.95))
+```
+
+Conclusions: The test statistic is a t-score of -19.783; there are 2,924 degrees of freedom; the p-value is less than $2.2 * 10^{-16}$; I reject the null hypothesis that the true population mean of house sale prices in the area is \$210,000.
+
+***1.2***
+
+```{r}
+# Histogram 
+
+#min(ames_df$Sale_Price) <- to get the numbers needed for my x axis adjustment 
+#max(ames_df$Sale_Price)
+
+ggplot(data = ames_df) + 
+  geom_histogram(aes(x = Sale_Price), 
+                 fill = "#a084d1", 
+                 color = "#25184a") + 
+  scale_x_continuous(breaks = seq(
+    from = 12789, 
+    to = 755000, 
+    by = 100000)) + 
+  geom_vline(aes(xintercept = mean(Sale_Price)), 
+            color = "#4ea7c9", 
+             size = 1) + 
+  labs(
+    title = "House Sale Price in Ames", 
+    subtitle = "Data from Ames Dataset",
+    x = "Sale Price", 
+    y = "Count") +
+  
+  theme_minimal() +
+  
+  theme(axis.text.x = element_text(angle = 60))
+```
+
+***2.1***
+
+$H_0$: The variables Roof_Style and Fence are independent of each other, and the observed difference is due to chance.
+
+$H_1$: The variables Roof_Style and Fence are not independent of each other, and the observed difference is not due to chance.
+
+```{r}
+# X-squared test of independence 
+chisq.test(ames_df$Roof_Style, ames_df$Fence)
+```
+
+Conclusions: the test statistic is a X-squared value of 21.698; there are 16 degrees of freedom; the p-value is 0.1532; at a significance threshold of 0.01, I fail to reject the null hypothesis and conclude that Roof_Style and Fence are independent of each other.
+
+***2.2***
+
+```{r}
+# Mosaic plot 
+ggplot(data = ames_df) + 
+  geom_bar(mapping = aes(x = Roof_Style, fill = Fence),
+           position = "fill") + 
+  
+  scale_fill_manual(values = c(Good_Privacy = "#fdb950",
+                               Good_Wood = "#f89d6a", 
+                               Minimum_Privacy = "#e8838a", 
+                               Minimum_Wood_Wire = "#c86eac", 
+                               No_Fence = "#8d5fa8")) + 
+  
+  labs(title = "Fence Type by Roof Style",
+       subtitle = "Data from Ames Dataset",
+       x = "Roof Style",
+       y = "Count") +
+  
+  theme_light() 
+```
+
+***3.1***
+
+$H_0$: $\mu_{College Creek} - \mu_{North Ames} = 50,000$
+
+$H_1$: $\mu_{College Creek} - \mu_{North Ames} \neq 50,000$
+
+```{r}
+# Levene's Test 
+leveneTest(Sale_Price ~ Neighborhood, data = ames_df)
+```
+
+```{r}
+# Welch's t-test 
+t.test(x = CollegeCreek,
+       y = NorthAmes,
+       alternative = "two.sided",
+       mu = 50000,
+       var.equal = F,
+       conf.level = 0.98)
+```
+
+Conclusions: the test statistic is a t-score of 1.8394; there are 378.66 degrees of freedom;at the p-value is 0.06664; at a significance threshold of 0.02, I fail to reject the null hypothesis that the true difference in means of Sale_Price is equal to 50,000.
+
+***3.2***
+
+```{r}
+# Boxplot 
+ggplot(
+  ames_df %>% 
+    filter(Neighborhood %in% c("College_Creek", "North_Ames")),
+  aes(x = Neighborhood, y = Sale_Price)) +
+  
+  geom_boxplot(alpha = 0.45, fill = "#a084d1", color = "#25184a") +
+  
+  stat_summary(fun = mean, geom = "point", color = "black", size = 3) +
+  
+  labs(
+    title = "Sale Price by Neighborhood",
+    subtitle = "College Creek vs North Ames",
+    x = "Neighborhood",
+    y = "Sale Price") +
+  
+  theme_bw()
+```
+
+***4.1***
+
+$H_0$: The distribution of the total number of rooms above ground is the same as the distribution proposed by John; the observed difference is due to chance.
+
+$H_1$: The distribution of the total number of rooms above ground is different from the distribution proposed by John; the observed difference is not due to chance.
+
+```{r}
+# Chi Squared Goodness-of-Fit Test - values from q4_df from Prep section 
+chisq.test(x = c(0.0779, 0.8287, 0.0933), p = c(0.05, 0.85, 0.10))
+```
+
+Conclusions: the test statistic is a X-squared value of 0.016552; there are 2 degrees of freedom; the p-value is 0.9918; at a significance threshold of 0.01, I fail to reject the null hypothesis that the distribution of the total number of rooms above ground is the same as the distribution proposed by John.
+
+***4.2***
+
+```{r}
+# Info on expansion taken from: 
+# https://ggplot2.tidyverse.org/reference/expansion.html . 
+# Info on stat = "identity" taken from: 
+# https://ggplot2.tidyverse.org/reference/stat_identity.html . 
+# Info on paste0 taken from: 
+# https://stackoverflow.com/questions/43415217/how-do-i-add-percentage-
+# and-fractions-to-ggplot-geom-text-label. 
+
+# Raw counts 
+g_count <- ggplot(data = q4_df) +
+  geom_bar(mapping = aes(x = Rooms, y = n),
+           stat = "identity",
+           fill = "#a084d1") +
+
+  geom_text(mapping = aes(x = Rooms, y = n, label = n),
+            vjust = -0.5,
+            size = 5,
+            colour = "#25184a") +
+
+  scale_y_continuous(expand = expansion(mult = c(0, 0.20))) +
+
+  labs(
+    title = "# of Rooms in Ames House Sales",
+    x = "Rooms",
+    y = "Count") +
+
+  theme_classic()
+
+# Percentages 
+g_perc <- ggplot(data = q4_df) +
+  geom_bar(mapping = aes(x = Rooms, y = percent),
+           stat = "identity",
+           fill = "#c86eac") +
+
+  geom_text(mapping = aes(x = Rooms, y = percent, label = paste0(round(percent,1), "%")),
+            vjust = -0.5,
+            size = 5,
+            colour = "#5e294e") +
+
+  scale_y_continuous(expand = expansion(mult = c(0, 0.20))) +
+
+  labs(
+    title = "Percentage of Rooms in Ames House Sales",
+    x = "Rooms",
+    y = "Percentage") +
+
+  theme_classic()
+
+g_count / g_perc
+```
+
+***5.1***
+
+```{r}
+# With help from: 
+# https://stackoverflow.com/questions/22588909/changing-the-color-of-the-title-in-a-ggplot 
+
+ggplot(data = ames_df) + 
+  geom_point(mapping = aes(x = Gr_Liv_Area, y = Sale_Price, color = Rooms),
+             size = 2, 
+             shape = 16) + 
+  
+  scale_color_manual(values = c(
+    `2-4`= "#fdb950", 
+    `5-8` = "#f89d6a",
+    `9+` = "#e8838a")) + 
+  
+  labs(
+    title = "Sale Price vs. Above Ground Living Area", 
+    subtitle = "Data from Ames Dataset", 
+    caption = "For STAT 2102", 
+    x = "Above Ground Living Area (square feet)", 
+    y = "Sale Price") + 
+  
+  theme(
+    plot.title = element_text(color = "#25184a"), 
+    plot.subtitle = element_text(color = "#5e294e"), 
+    plot.caption = element_text(color = "#f89d6a"),
+    axis.title.x = element_text(color = "#a084d1"), 
+    axis.title.y = element_text(color = "#c86eac"), 
+    legend.position = "left") 
+```
+
+***5.2***
+
+```{r}
+# Faceeted plot 
+ggplot(data = ames_df) + 
+  geom_point(mapping = aes(x = Gr_Liv_Area, y = Sale_Price)) +
+  facet_wrap(~ Rooms) + 
+  
+  labs(
+    title = "Sale Price vs. Above Ground Living Area", 
+    x = "Above Ground Living Area (square feet)", 
+    y = "Sale Price") + 
+  
+  theme_classic()
+```

@@ -1,0 +1,377 @@
+---
+title: "Final Exam"
+author: "Linden James"
+date: "`r Sys.Date()`"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(tidyverse) 
+library(caret) 
+library(tidymodels)
+```
+
+#### 1.1
+
+```{r}
+longest_run_above_mean <- function(x) {
+  mean_x <- mean(x)
+  above_mean <- x > mean_x
+  
+  max_length <- 0
+  current_length <- 0
+  start_index <- NULL
+  end_index <- NULL
+  temp_start <- NULL
+  
+  for (i in seq_along(above_mean)) {
+    if (above_mean[i]) {
+      current_length <- current_length + 1
+      if (is.null(temp_start)) {
+        temp_start <- i}
+      
+      if (current_length > max_length) {
+        max_length <- current_length
+        start_index <- temp_start
+        end_index <- i}} 
+    
+    else {
+      current_length <- 0
+      temp_start <- NULL}}
+  
+  result_values <- x[start_index:end_index]
+  
+  return(list(length = max_length, values = result_values, indices = c(start_index, end_index)))}
+
+# Test 
+test_vector <- c(2, 5, 7, 3, 9, 10, 12, 1, 8, 9)
+longest_run_above_mean(test_vector)
+```
+
+#### 1.2
+
+```{r}
+iterative_trim <- function(x, k) {
+  while (length(x) > k) {
+    med <- median(x)
+    distances <- abs(x - med)
+    farthest_index <- which.max(distances)
+    x <- x[-farthest_index]}
+  return(x)}
+
+# Test
+test_vector <- c(1, 40, 2, -3, 10, 15, 7, 5, 5, 0, -4)
+k <- 5
+iterative_trim(test_vector, k)
+```
+
+#### 1.3
+
+```{r}
+streak_game <- function() {
+  flips <- c()
+  heads_streak <- 0
+  tails_streak <- 0
+  
+  while (T) {
+    flip <- sample(c("H", "T"), size = 1)
+    flips <- c(flips, flip)
+    
+    if (flip == "H") {
+      heads_streak <- heads_streak + 1
+      tails_streak <- 0} 
+    
+    else {
+      tails_streak <- tails_streak + 1
+      heads_streak <- 0}
+    
+    if (heads_streak == 3) {
+      return(list(sequence = flips, condition = "3 heads in a row", total_flips = length(flips)))}
+    
+    if (tails_streak == 4) {
+      return(list(sequence = flips, condition = "4 tails in a row", total_flips = length(flips)))}}}
+
+# Test
+streak_game()
+```
+
+#### 1.4
+
+```{r}
+# I assume that the clockwise spiral order starts on the outside 
+# and then goes inside, and not vice versa (ex: I start with 1 instead of 5). 
+
+spiral_order <- function(x) {
+  result <- c()
+  top <- 1
+  bottom <- nrow(x)
+  left <- 1
+  right <- ncol(x)
+  
+  while (top <= bottom && left <= right) {
+    for (i in left:right) {
+      result <- c(result, x[top, i])}
+    top <- top + 1
+    
+    for (i in top:bottom) {
+      result <- c(result, x[i, right])}
+    right <- right - 1
+    
+    if (top <= bottom) {
+      for (i in right:left) {
+        result <- c(result, x[bottom, i])}
+      bottom <- bottom - 1}
+    
+    if (left <= right) {
+      for (i in bottom:top) {
+        result <- c(result, x[i, left])}
+      left <- left + 1}}
+  
+  return(result)}
+
+# Test
+mat <- matrix(1:9, nrow = 3, byrow = TRUE)
+spiral_order(mat)
+```
+
+#### 2.1
+
+```{r}
+# Load data 
+loan1_df <- read.csv("/Users/linde/Downloads/loan_data_1.csv", stringsAsFactors = T)
+loan2_df <- read.csv("/Users/linde/Downloads/loan_data_2.csv", stringsAsFactors = T)
+```
+
+Problems to fix:
+
+Data1:
+
+-   Standardize gender response.
+
+-   Get rid of USD and commas in annual_income.
+
+-   Get rid of \$ and commas in loan_amount.
+
+-   Convert employed/freelancer/student/unemployed into 2 variables: Employment and credit_score.
+
+Data2:
+
+-   None.
+
+```{r}
+# Tidy the data (using stringR, which I also used in midterm 2)
+loan1_tidy <- loan1_df %>% 
+  
+  # Standardize gender 
+  mutate(gender = case_when(
+    gender %in% c("Male", "MALE", "M") ~ "M", 
+    gender %in% c("Female", "FEMALE", "F") ~ "F", 
+    gender %in% c("Other", "OTHER", "O") ~ "O")) %>% 
+  
+  # Clean annual_income 
+  mutate(
+    annual_income = str_remove_all(annual_income, "[USD,]"), 
+    annual_income = as.numeric(annual_income)) %>% 
+  
+  # Clean loan_purpose 
+  mutate(
+    loan_amount = str_remove_all(loan_amount, "[$,]"), 
+    loan_amount = as.numeric(loan_amount)) %>% 
+  
+  # Consolidate employment status and credit scores  
+  pivot_longer(
+    cols = c(Employed, Freelancer, Student, Unemployed), 
+    names_to = "employment_status", 
+    values_to = "credit_score", 
+    values_drop_na = TRUE
+  )
+  
+```
+
+```{r}
+# Merge the data sets 
+loan_data <- inner_join(loan1_tidy, loan2_df, by = "customer_id")
+```
+
+```{r}
+# Create credit_score_category 
+loan_data <- loan_data %>%
+  mutate(
+    credit_score_category = case_when(
+      credit_score >= 800 & credit_score <= 850 ~ "Excellent", 
+      credit_score >= 740 & credit_score <= 799 ~ "Very Good", 
+      credit_score >= 670 & credit_score <= 739 ~ "Good", 
+      credit_score >= 580 & credit_score <= 669 ~ "Fair", 
+      credit_score >= 300 & credit_score <= 579 ~ "Poor"
+    )
+  ) %>%
+  select(-credit_score)
+```
+
+```{r}
+# Create missed_payments_total_3m 
+loan_data <- loan_data %>%
+  mutate(
+    missed_payments_total_3m = missed_payments_1m + missed_payments_2m + missed_payments_3m
+  ) %>%
+  select(-missed_payments_1m, -missed_payments_2m, -missed_payments_3m)
+```
+
+```{r}
+# Remove customer_id variable 
+loan_data <- loan_data %>%
+  select(-customer_id)
+```
+
+#### 2.2
+
+```{r}
+# Barplot 
+no_early_default <- loan_data %>%
+  filter(early_default == "No")
+
+ggplot(data = no_early_default, aes(x = employment_status)) +
+  geom_bar(aes(fill = employment_status)) + 
+  
+  geom_text(aes(label = scales::percent((..count..)/sum(..count..))),
+            stat = "count",
+            vjust = 1.5,
+            size = 6,
+            color = "white") +
+  labs(title = "Employment Distribution",
+       x = "Employment Type",
+       y = "Count") + 
+  
+  theme_minimal()
+
+```
+
+The distribution does not seem uniform, and actually seems to favor employed individuals over freelancers, students, and those who are unemployed. Because of this, the analyst's claims do not seem reasonable.
+
+Hypotheses:
+
+$H_0$ : the distribution of employment status is the same as the distribution proposed by the analyst; the observed difference is due to chance.
+
+$H_1$ : the distribution of employment status is NOT the same as the distribution proposed by the analyst; the observed difference is NOT due to chance.
+
+```{r}
+# Chi-squared goodness of fit test 
+# Employed: 501; Freelancer: 66; Student: 98; Unemployed: 76 
+# ^values from just doing geom_text with label = ..count.., instead of percentages. 
+
+chisq.test(x = c(501, 66, 98, 76), p = c(0.25, 0.25, 0.25, 0.25))
+```
+
+Conclusions: since the p-value is less than the significance level 0.05, I reject $H_0$ and conclude that, based on the data, the actual distribution of employment status is different from the distribution proposed by the analyst.
+
+#### 2.3
+
+Note: for this question, I assumed that the target class was early_default, since the instructions didn't specify.
+
+```{r}
+# Make sure levels are ordered 
+loan_data$early_default <- factor(loan_data$early_default, levels = c("Yes", "No"))
+
+# Split data 
+set.seed(1)
+loan_split <- initial_split(loan_data, prop = 0.65, strata = early_default)
+loan_train <- training(loan_split)
+loan_test  <- testing(loan_split)
+```
+
+Stratified sampling works better here because the early_default distribution is imbalanced, and so a simple random sample might under/overrepresent certain strata, not preserving the actual distribution.
+
+```{r}
+# Bootstrapping 
+loan_grid <- expand.grid(.mtry = c(4, 5, 6),
+                         .min.node.size = c(4, 5, 6, 7, 8),
+                         .splitrule = c("gini", "extratrees"))
+
+# There are 30 possible models (the Environment shows that loan_grid 
+# contains 30 observations of 3 variables)
+
+fitControl_boot <- trainControl(method = "boot",
+                                number = 10,
+                                classProbs = TRUE,
+                                summaryFunction = twoClassSummary)
+```
+
+```{r}
+# Find the optimal values of the hyperparameters 
+set.seed(1)
+RF_model <- train(early_default ~ .,
+                  data = loan_train,
+                  method = "ranger",
+                  trControl = fitControl_boot,
+                  verbose = FALSE,
+                  tuneGrid = loan_grid,
+                  metric = "Sens",
+                  num.tree = 140)
+
+RF_model$results %>% arrange(desc(Sens)) %>% head()
+```
+
+Optimal values of the hyperparameters:
+
+-   mtry = 6
+
+-   min.node.size = 4
+
+-   splitrule = gini
+
+```{r}
+# Heatmap the model validation results 
+trellis.par.set(caretTheme())
+plot(RF_model, metric = "ROC", plotType = "level",
+     scales = list(x = list(rot = 90)))
+```
+
+#### 2.4
+
+```{r}
+# Build the final model 
+fitControl_final <- trainControl(method = "none", classProbs = TRUE)
+
+RF_final <- train(early_default ~ .,
+                  data = loan_train,
+                  method = "ranger",
+                  trControl = fitControl_final,
+                  verbose = FALSE,
+                  metric = "Sens",
+                  tuneGrid = data.frame(.mtry = 6,
+                                        .min.node.size = 4,
+                                        .splitrule = "gini"),
+                  num.tree = 140)
+```
+
+```{r}
+# Make predictions for both the training and test data 
+RF_pred_train <- predict(RF_final, newdata = loan_train)
+RF_pred_test  <- predict(RF_final, newdata = loan_test)
+```
+
+```{r}
+# Create the function 
+find_metrics <- function(actual, predicted) {
+  confmat <- confusionMatrix(predicted, actual, positive = "Yes")
+  
+  accuracy <- confmat$overall['Accuracy']
+  sensitivity <- confmat$byClass['Sensitivity']
+  specificity <- confmat$byClass['Specificity']
+  precision <- confmat$byClass['Precision']
+  
+  return(list(accuracy = accuracy,
+              sensitivity = sensitivity,
+              specificity = specificity,
+              precision = precision))}
+```
+
+```{r}
+# Test the function 
+train_metrics <- find_metrics(loan_train$early_default, RF_pred_train)
+test_metrics  <- find_metrics(loan_test$early_default, RF_pred_test)
+
+print(train_metrics)
+print(test_metrics)
+```

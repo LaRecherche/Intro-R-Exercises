@@ -1,0 +1,120 @@
+---
+title: "STAT 2102 Quiz 3"
+author: "Linden James"
+date: "`r Sys.Date()`"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(tidyverse)
+```
+
+#### Load Data:
+
+```{r}
+sleep_df <- read.csv("/Users/linde/Downloads/sleep_productivity.csv", stringsAsFactors = T)
+```
+
+#### 1.1
+
+```{r}
+# Plot productivity_score vs. sleep_hours 
+gg1 <- ggplot(data = sleep_df, aes(x = sleep_hours, y = productivity_score)) + 
+  
+  geom_point(size = 1.3, shape = 16, color = "#A8C63D") + 
+  
+  theme_minimal() + 
+  
+  labs(
+    title = "Sleep Hours vs. Productivity Score", 
+    subtitle = "Data from sleep_df", 
+    caption = "for STAT 2102", 
+    x = "Sleep Hours", 
+    y = "Productivity Score") + 
+  
+  theme(
+    plot.title = element_text(color = "#4900ff"), 
+    plot.subtitle = element_text(color = "#9600ff"), 
+    plot.caption = element_text(color = "#00b8ff"),
+    axis.title.x = element_text(color = "#00fff9"), 
+    axis.title.y = element_text(color = "#00fff9"), 
+    legend.position = "left")
+
+print(gg1)
+```
+
+#### 1.2
+
+```{r}
+# Fit linear regression model 
+mod_full <- lm(productivity_score ~ sleep_hours, data = sleep_df)
+summary(mod_full)
+```
+
+```{r}
+# Update plot to include the regression line 
+gg2 <- gg1 + 
+  geom_smooth(method = 'lm', se = F, col = "#ff00c1")
+
+print(gg2)
+```
+
+#### 1.3
+
+According to the model, the expected change in productivity for a one-hour increase in sleep 5.38 points.
+
+#### 1.4
+
+```{r}
+# Find the model variability 
+# I took this to mean "variance"... 
+anova(mod_full)
+```
+
+The model variance is 58.4.
+
+#### 1.5
+
+```{r}
+# Predict the productivity score for someone who sleeps 6.5 hrs a night 
+new_data <- data.frame(sleep_hours = 6.5)
+predicted_productivity <- predict(mod_full, newdata = new_data)
+print(predicted_productivity)
+```
+
+The model predicts that a person who sleeps 6.5 hours a night will have a productivity score of 85.18.
+
+#### 1.6
+
+The model overestimates their productivity score by (85.18 - 78) points, or 7.18 points. It makes sense that the model isn't entirely accurate, because the r-squared value is only 0.32, so the model doesn't account for other variables that affect productivity that might have caused this person's productivity to be lower than predicted.
+
+#### 2.1
+
+```{r}
+# Filter the data set to include only employees < 35 
+sleep_young <- sleep_df %>% 
+  filter(age < 35)
+```
+
+```{r}
+# Create a new linear regression model with only the young employees 
+mod_young <- lm(productivity_score ~ sleep_hours, data = sleep_young)
+summary(mod_young)
+```
+
+#### 2.2
+
+In the full model with all the ages, the slope of sleep_hours is 5.38. In the reduced model with just employees younger than 35, the slope of sleep_hours is 5.96. Thus, the reduced model with just young employees shows a stronger relationship between sleep and productivity.
+
+#### 2.3
+
+```{r}
+# Using both models, predict productivity for a person who sleeps 6.2 hours a night 
+new_data2 <- data.frame(sleep_hours = 6.2)
+pred_full <- predict(mod_full, newdata = new_data2)
+pred_young <- predict(mod_young, newdata = new_data2)
+cat("Full model prediction:", pred_full, "\n", "Young model prediction:", pred_young)
+```
+
+The predictions from both models are very similar - less than 1 point apart. This may be the case because the distribution of productivity scores by hours of sleep is very similar across ages: age may not be an interaction effect, in other words. Both models are using the same data, just different sections of it, and because of this, it makes sense that the predictions are similar, and indeed similarly overestimates.

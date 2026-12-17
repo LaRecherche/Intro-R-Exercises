@@ -1,0 +1,394 @@
+---
+title: "STAT UN2102 Midterm 2"
+author: "Linden James"
+date: "`r Sys.Date()`"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(tidyverse)
+library(patchwork)
+library(ggExtra)
+```
+
+### Problem 1
+
+Question 1:
+
+```{r}
+# I <3 Markov Chains 
+random_walk <- function(target) {
+  place <- 0
+  steps <- 0
+  
+  while (place > -target & place < target) {
+    new_step <- sample(c(-1, 1), size = 1)
+    place <- place + new_step
+    steps <- steps + 1}
+  
+  result <- list(
+    Total_Steps = steps,
+    Which_Target = ifelse(place == target, "Positive", "Negative"))
+  
+  return(result)
+}
+
+print(random_walk(15))
+```
+
+Question 2:
+
+```{r}
+count_sign_changes <- function(x) {
+  sign_changes <- 0
+  for (i in 2:length(x)) {
+    if (x[i] * x[i-1] < 0) {
+      sign_changes <- sign_changes + 1}
+  }
+  return(sign_changes)
+}
+
+print(count_sign_changes(c(-10, 1, 3, -5, -4, 2, 3, -1, 6, -9))) 
+```
+
+Question 3:
+
+```{r}
+simulate_quiz <- function(num_questions, base_prob = 0.7) {
+  prob_correct <- base_prob
+  correct_answers <- 0
+  
+  for (i in 1:num_questions) {
+    answer <- sample(c("correct", "incorrect"), size = 1, prob = c(prob_correct, 1 - prob_correct))
+    
+    if (answer == "correct") {
+      correct_answers <- correct_answers + 1
+      prob_correct <- min(prob_correct + 0.05, 0.95)} 
+    else {
+      prob_correct <- max(prob_correct - 0.05, 0.3)}
+  }
+  
+  final_score <- correct_answers / num_questions
+  outcome <- ifelse(final_score >= 0.6, "pass", "fail")
+  
+  return(list(Outcome = outcome, Correct_Answers = correct_answers))
+}
+
+print(simulate_quiz(20))
+```
+
+Question 4:
+
+```{r}
+# Used these sources: 
+# 1) https://stackoverflow.com/questions/49673611/r-if-statement-to-return-null-when-data-not-available 
+# 2) https://www.rdocumentation.org/packages/base/versions/3.6.2/topics/NULL 
+
+find_plateau <- function(x) {
+  n <- length(x)
+  if (n < 3) { 
+    return(NULL)}
+  
+  for (i in 1:(n - 2)) {
+    a <- x[i]; b <- x[i + 1]; c <- x[i + 2]
+    if (a >= 3 & b >= 3 & c >= 3) {
+      start <- i
+      end <- i + 2
+      
+      return(c(Start = start, End = end))}
+  }
+  
+  return(NULL)
+}
+
+print(find_plateau(c(1, 3, 3, 6, 2, 7, 8, 2, 5, 5, 5, 2)))
+```
+
+### Problem 2
+
+Load data:
+
+```{r}
+data1 <- read.csv("/Users/linde/OneDrive/Desktop/Columbia/RStudio/StatComp/transaction_data_1.csv")
+data2 <- read.csv("/Users/linde/OneDrive/Desktop/Columbia/RStudio/StatComp/transaction_data_2.csv")
+```
+
+Question 1:
+
+```{r}
+# Tidy data1 
+
+# Used https://evoldyn.gitlab.io/evomics-2018/ref-sheets/R_strings.pdf for 
+# str_remove_all() 
+
+# Note: tried to use complete() and pivot_wider() to make implicit NAs 
+# explicit, but got "Error: cannot allocate vector of size 8.9 Gb"... 
+
+# Problems to resolve: 
+# 1) Drop NAs 
+# 2) Income formatting ("$" and "," symbols + sci notation)
+# 3) Discount_Applied formatting (Yes vs. YES, No vs. NO)
+# 4) Split Quantity.Product_Price in 2 + get rid of "$" symbol 
+
+data1_tidy <- data1 %>% 
+  drop_na() %>%            # 1) 
+  
+  mutate(                  # 2) 
+    Income = str_remove_all(Income, "[$,]"),    
+    Income = as.numeric(Income)) %>%  
+  
+  mutate(Discount_Applied = case_when(   # 3) 
+    Discount_Applied %in% c("YES","Yes") ~ "Y",
+    Discount_Applied %in% c("NO","No") ~ "N")) %>% 
+  
+  separate(Quantity.Product_Price, into = c("Quantity", "Product_Price"),  # 4) 
+             sep = "-", convert = F) %>% # not converting yet becaues of "$" 
+  
+  mutate(                   
+    Product_Price = str_remove_all(Product_Price, "[$,]"),
+    Product_Price = as.numeric(Product_Price), # now converting 
+    Quantity = as.numeric(Quantity)
+  )
+
+print(head(data1_tidy))
+```
+
+```{r}
+# Tidy data2 
+
+# Problems to resolve: 
+# 1) Drop NAs 
+# 2) Gender formatting (Male vs. M vs. MALE) 
+# 3) Category formatting (Electronics vs. Elects; Clothing vs. Clothes) 
+# 4) Payment_Method formatting (Credit vs. Credit Card; Debit vs. Debit Card)
+
+data2_tidy <- data2 %>% 
+  drop_na() %>%                                # 1) 
+  
+  mutate(Gender = case_when(                   # 2) 
+    Gender %in% c("MALE", "Male", "M") ~ "M",
+    Gender %in% c("FEMALE", "Female", "F") ~ "F",
+    Gender %in% c("OTHER", "Other") ~ "O")) %>% 
+  
+  mutate(Category = case_when(                 # 3) 
+    Category %in% c("Electronics","Elects") ~ "Electronics",
+    Category %in% c("Clothing","Clothes") ~ "Clothes", 
+    Category %in% "Household" ~ "House")) %>% 
+  
+  mutate(Payment_Method = case_when(           # 4) 
+    Payment_Method %in% c("Credit Card","Credit") ~ "Credit",
+    Payment_Method %in% c("Debit Card","Debit") ~ "Debit", 
+    Payment_Method %in% "PayPal" ~ "PayPal",
+    Payment_Method %in% "Other" ~ "Other")) 
+
+print(head(data2_tidy))
+```
+
+```{r}
+# Merge datasets 
+transaction_data <- inner_join(data1_tidy, data2_tidy, by = "Transaction_ID")
+print(head(transaction_data))
+```
+
+```{r}
+# Create "Total_Amount" 
+
+# Note: I was not given guidance on incorporating discount info 
+# so I'm not doing that. 
+
+transaction_data <- transaction_data %>% 
+  mutate(Total_Amount = as.numeric(Shipping_Cost + (Quantity * Product_Price)))
+
+print(head(transaction_data))
+```
+
+Question 2:
+
+```{r}
+# Compute average Total_Amount for each product's Category and Payment_Method 
+category_payment_avg <- transaction_data %>% 
+  group_by(Category, Payment_Method) %>% 
+  summarise(Avg_Total_Amount = mean(Total_Amount)) 
+
+print(category_payment_avg)
+
+# For the "Clothes" category, the "Other" payment method is associated with the 
+# the highest spending. For the "Electronics" category, the "PayPal" method is 
+# associated with the highest spending. For the "House" category, the "Other" 
+# method is associated with the highest spending. 
+```
+
+```{r}
+# Create age groups and calculate percent of customers in each age group 
+# that use Credit Card as Payment_Method 
+
+# Used https://dplyr.tidyverse.org/reference/context.html for n() 
+
+transaction_data <- transaction_data %>% # keeping separate from rest of pipe for use in boxplot 
+  mutate(Age_Group = case_when(
+    Age < 25 ~ "<25",
+    Age >= 25 & Age <= 40 ~ "25-40",
+    Age >= 41 & Age <= 60 ~ "41-60",
+    Age > 60 ~ ">60")) 
+
+age_credit <- transaction_data %>% 
+  group_by(Age_Group) %>% 
+  summarise(
+    Total_Customers = n(),
+    Credit_Users = sum(Payment_Method == "Credit"),
+    Credit_Percentage = (Credit_Users / Total_Customers) * 100)
+
+print(age_credit)
+
+# The age group ">60" has the highest percentage of customers using 
+# credit cards as their payment method. This may mean that older customers 
+# prefer to use credit cards, but the percentages seem close together so 
+# a test for statistical significance would be needed to verify any claim. 
+```
+
+```{r}
+# Split customers into income quartiles 
+income_quartiles <- transaction_data %>% 
+  mutate(Income_Quartile = case_when(
+    Income < quantile(Income, 0.25) ~ "< 25th Percentile",
+    Income >= quantile(Income, 0.25) & Income < quantile(Income, 0.50) ~ "25-50th Percentile",
+    Income >= quantile(Income, 0.50) & Income < quantile(Income, 0.75) ~ "50-75th Percentile",
+    Income >= quantile(Income, 0.75) ~ "> 75th Percentile"))
+
+# Percent of transactions with discount applied by income quartile 
+age_discount <- income_quartiles %>% 
+  group_by(Income_Quartile) %>% 
+  summarise(
+    Total_Transactions = n(),
+    Discounted_Transactions = sum(Discount_Applied == "Y"),
+    Discount_Percentage = (Discounted_Transactions / Total_Transactions) * 100)
+
+print(age_discount)
+
+# Per the data, discounts tend to attract customers in the middle-income range 
+# (25-50th percentiles and 50-75th percentiles). 
+```
+
+```{r}
+# Identify customers who made purchases in at least 2 different categories 
+multi_shoppers <- transaction_data %>% 
+  group_by(Customer_ID) %>% 
+  summarise(Unique_Categories = n_distinct(Category)) %>% 
+  filter(Unique_Categories >= 2) %>% 
+  select(Customer_ID)
+
+# Avg Total_Amount and Customer_Rating by transaction  
+multi_avg <- transaction_data %>% 
+  filter(Customer_ID %in% multi_shoppers$Customer_ID) %>% 
+  summarise(
+    Avg_Total_Amount = mean(Total_Amount),
+    Avg_Customer_Rating = mean(Customer_Rating)
+  )
+
+print(multi_avg)
+
+# Average Total_Amount per transaction: $784.67 
+# Average Customer_Rating per transaction: 3.78 (out of 5) 
+```
+
+```{r}
+# Determine how many unique customers made multiple transactions 
+multi_shoppers_unique <- transaction_data %>% 
+  group_by(Customer_ID) %>% 
+  summarise(Transaction_Count = n()) %>% 
+  filter(Transaction_Count >= 2)
+
+# print(multi_shoppers_unique) <- commented out so that there's no interruption 
+# of the other output. 
+
+# Calculate the average number of transactions per unique multi_shopper 
+multi_shop_unique_transaction <- mean(multi_shoppers_unique$Transaction_Count)
+print(multi_shop_unique_transaction)
+
+# There are 242 unique customers who made multiple transactions. On average, 
+# they made 2.92 transactions each. 
+```
+
+Question 3:
+
+```{r}
+# Boxplots 
+q3_boxplot <- ggplot(data = transaction_data, aes(
+  x = Age_Group, 
+  y = Total_Amount, 
+  fill = Age_Group)) + 
+  scale_fill_manual(values = c("<25" = "#fdb950",
+                               ">60" = "#f89d6a", 
+                               "25-40" = "#e8838a", 
+                               "41-60" = "#c86eac")) +  
+  
+  geom_boxplot(notch = TRUE) + 
+  
+  stat_summary(fun = mean, geom = "point", color = "black", shape = 16, size = 4) + 
+  
+  labs(
+    title = "Total Transaction Cost by Age Group",
+    x = "Age Group (Years)",
+    y = "Total Transaction Cost (USD)") +
+  
+  theme_linedraw()
+
+print(q3_boxplot) 
+```
+
+```{r}
+# Conclusions + extra calculations for the boxplot part since the 
+# visuals were too similar 
+
+q2_1_df <- transaction_data %>% 
+  group_by(Age_Group) %>% 
+  summarise(
+    Age_Avg_Expenditure = mean(Total_Amount),
+    Age_Vari_Expenditure = var(Total_Amount))
+
+print(q2_1_df)
+
+# The "41-60" age group tends to spend the most, on average. 
+# I think that there is high variability within groups, as the 
+# variances are pretty substantial in my opinion. 
+```
+
+```{r}
+# Scatterplot 
+q3_scatter <- ggplot(data = transaction_data) + 
+  geom_point(aes(x = Income, y = Total_Amount, color = Discount_Applied)) + 
+  
+  scale_color_manual(values = c("Y" = "#fdb950", "N" = "#c86eac")) + 
+  
+  labs(
+    title = "Income vs. Total Transaction Cost",
+    x = "Income (USD)",
+    y = "Total Transaction Cost (USD)",
+    color = "Discount Applied?") + 
+  
+  theme_minimal()
+
+print(ggMarginal(q3_scatter, type = "histogram")) 
+```
+
+```{r}
+# I don't know if I did something wrong, but it's kind of hard for me to tell 
+# from the graph what the effect of Income is on Total_Amount. 
+# I'm doing a linear regression just to verify my conclusions: 
+
+q3_model1 <- lm(Total_Amount ~ Income, data = transaction_data)
+summary(q3_model1)
+
+q3_model2 <- lm(Total_Amount ~ Discount_Applied, data = transaction_data)
+summary(q3_model2)
+
+# Ok so based on the really low adjusted R-squared values + the fact that 
+# the scatterplot doesn't reveal any clear association between variables, 
+# I don't see any effect of Income or Discount_Applied on Total_Amount. 
+```
+
+```{r}
+# Arrange plots in horizontal layout 
+q3_boxplot | q3_scatter
+```

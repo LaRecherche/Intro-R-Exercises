@@ -1,0 +1,137 @@
+---
+title: "STAT2103 Homework 5"
+author: "Linden James"
+date: "`r Sys.Date()`"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(tidyverse)
+```
+
+### 1a.
+
+```{r}
+cars_df <- read.csv("/Users/linde/Downloads/cars (1).csv")
+
+plot(x = cars_df$weight, y = cars_df$acceleration, xlab = "Weight", ylab = "Acceleration", pch = 16)
+cars_model <- lm(acceleration~weight, cars_df)
+abline(cars_model$coefficients, lwd = 3, col = "darkcyan")
+```
+
+### 1b.
+
+According to the scatterplot, there seems to be a relatively weak positive correlation between a car's weight and its acceleration time. The regression line appears almost flat, and most of the data points look far away from the line.
+
+### 1c.
+
+Null hypothesis: there is no positive linear relationship between a car's weight and its acceleration time; the slope of the regression line is 0.
+
+Alternative hypothesis: there is a positive linear relationship between a car's weight and its acceleration time; the slope of the regression line is \>0.
+
+### 1d.
+
+```{r}
+summary(cars_model) 
+# Pr(>|t|) = 0.6122, so I divide that by 2 for the 1-sided test. 
+# p-val = 0.3061 
+```
+
+### 1e.
+
+With a rejection threshold of 0.05, I fail to reject the null hypothesis, and conclude that there may not be a positive linear relationship between a car's weight and its acceleration time.
+
+### 2a.
+
+```{r}
+voting_df <- read.csv("/Users/linde/Downloads/voting.csv")
+
+vote_model <- lm(dem_votes~turnout, voting_df)
+vote_model$coefficients
+```
+
+### 2b.
+
+```{r}
+turnout_75 <- data.frame(turnout = 0.75)
+y_pred <- predict(vote_model, turnout_75)
+print(y_pred)
+
+# According to the model, I would predict that the 
+# democratic candidate would receive about 37% of the 
+# votes at polling stations with 75% turnout. 
+```
+
+### 2c.
+
+```{r}
+predict(vote_model, turnout_75, interval = "confidence", level = 0.90)
+```
+
+### 2d.
+
+```{r}
+predict(vote_model, turnout_75, interval = "prediction", level = 0.90)
+```
+
+### 2e.
+
+```{r}
+# 0.5 = b0 + b1 * turnout 
+# 0.5 - b0 = b1 * turnout 
+# (0.5 - b0)/b1 = turnout 
+# (0.5 + 0.4928)/1.164 = turnout 
+(0.5 + 0.4928)/1.164
+# At a turnout value of around 85%, I would expect 
+# the democratic candidate to receive exactly 50% of the votes. 
+
+# Sanity check: 
+dem_50 <- data.frame(turnout = 0.852921)
+x_pred <- predict(vote_model, dem_50)
+print(x_pred)
+```
+
+### 2f.
+
+```{r}
+predict(vote_model, dem_50, interval = "confidence", level = 0.90)
+
+# This confidence interval is slightly smaller than the 
+# confidence interval in part c. I believe this is because 
+# a democratic vote percentage of 0.5 is more towards the 
+# middle of the data, which allows us to be more confident 
+# with smaller intervals. 
+```
+
+### 3a.
+
+```{r}
+tides_df <- read.csv("/Users/linde/Downloads/tides.csv")
+
+plot(x = tides_df$time, y = tides_df$depth, xlab = "Time", ylab = "Depth", pch = 16)
+tides_model <- lm(depth~time, tides_df)
+abline(tides_model$coefficients, lwd = 3, col = "darkcyan")
+```
+
+### 3b.
+
+According to the scatterplot, there does seem to be some relatively strong correlation between time and depth. It is not linear, though. It looks quadratic.
+
+### 3c.
+
+```{r}
+summary(tides_model)
+
+# The R-squared value is 0.002424. This has the 
+# following interpretation: the model explains 0.2424% 
+# of the variation in the tide depth. 
+```
+
+### 3d.
+
+I don't think the regression model from part a is useful for predicting tide depth, because it is a linear regression and the data is very clearly not linear.
+
+### 3e.
+
+I do think the "time of day" variable is useful for predicting tide depth, because it appears as though there is a strong correlation between them even thought it is not linear.

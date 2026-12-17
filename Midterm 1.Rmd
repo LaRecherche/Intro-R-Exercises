@@ -1,0 +1,261 @@
+---
+title: "Midterm 1"
+author: "Linden James"
+date: "`r Sys.Date()`"
+output:
+  pdf_document: default
+  html_document:
+    df_print: paged
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+### 1.1
+
+```{r}
+longest_run <- function(x) {
+  max_run <- 1
+  current_run <- 1
+  for(i in 2:length(x)) {
+    if(x[i] == x[i - 1]) {
+      current_run <- current_run + 1
+    } else {
+      current_run <- 1
+    }
+    if(current_run > max_run) {
+      max_run <- current_run
+    }
+  }
+  return(max_run)
+}
+
+print(longest_run(c(1, 2, 1, 1, 3, 3, 4, 2, 4, 4, 4, 4)))
+```
+
+### 1.2
+
+```{r}
+rainy_days_sim <- function(p) {
+  days <- 0
+  rainy_days <- 0
+  while(rainy_days < 3) {
+    days <- days + 1
+    today <- sample(c("Rainy", "Sunny"), size = 1, prob = c(p, 1 - p))
+    if(today == "Rainy") {
+      rainy_days <- rainy_days + 1
+    } else {
+      rainy_days <- 0
+    }
+  }
+  return(days)
+}
+
+print(rainy_days_sim(0.4))
+```
+
+### 1.3
+
+```{r}
+# Confused as to what I should do for a "conditional process". 
+# I know it has to be an if statement and that it should incorporate 
+# the prob argument, but other than that am I free to do what I want? 
+# I just did what made sense. 
+
+fun1 <- function(n, dist1_mean, dist2_mean, prob) {
+  dist_choice <- sample(c(1, 2), size = n, replace = TRUE, prob = c(prob, 1 - prob))  
+  data <- ifelse(dist_choice == 1,      # my conditional process 
+                 rnorm(n, dist1_mean, 1),
+                 rnorm(n, dist2_mean, 1))
+  mean(data)
+}
+
+print(fun1(50, 10, 1, 0.7))
+```
+
+### 1.4
+
+```{r}
+classify_numbers <- function(num_list) {
+  positive_even <- 0
+  positive_odd  <- 0
+  negative_even <- 0
+  negative_odd  <- 0
+  for(i in num_list) {
+    if(is.numeric(i) == T) {
+      for(val in i) {
+        if(val > 0 && val %% 2 == 0) {
+          positive_even <- positive_even + 1
+        }
+        if(val > 0 && val %% 2 != 0) {
+          positive_odd  <- positive_odd + 1
+        }
+        if(val < 0 && val %% 2 == 0) {
+          negative_even <- negative_even + 1
+        }
+        if(val < 0 && val %% 2 != 0) {
+          negative_odd  <- negative_odd + 1
+        } 
+      }
+    } else {
+      next
+    }
+  }
+  
+  return(list(
+    PositiveEven = positive_even,
+    PositiveOdd = positive_odd,
+    NegativeEven = negative_even,
+    NegativeOdd = negative_odd
+  ) 
+  )
+}
+
+print(classify_numbers(list(1, -2, 3, c(4, -3), -5, 6, c("text", "dot", "period"), -8, 9)))
+```
+
+### 2.1
+
+```{r}
+# Load data 
+employee_df <- read.csv("/Users/linde/Downloads/employee_survey_data.csv", stringsAsFactors = T)
+```
+
+```{r}
+girlboss <- sum(employee_df$Gender == "Female" 
+                & employee_df$Education_Level == "Masters" 
+                & employee_df$Salary > 80000)
+cat("Number of female employees with master's degrees making at least 80k:", girlboss, "\n")
+
+workhours_market <- median(employee_df$Work_Hours[employee_df$Department == "Marketing"])
+workhours_sales <- median(employee_df$Work_Hours[employee_df$Department == "Sales"])
+cat("Median work hours for marketing employees:", workhours_market, "\n") 
+cat("Median work hours for sales employees:", workhours_sales, "\n")
+print(workhours_market > workhours_sales) 
+# The median number of hours worked by employees in the marketing 
+# department is higher than the median number of hours worked by 
+# employees in the sales department. 
+
+high_satis <- employee_df[employee_df$Job_Satisfaction == "High", ]
+high_satis_risk <- mean(high_satis$Turnover_Risk == "Yes")
+cat("Proportion of highly satisfied employees who are turnover risks:", high_satis_risk, "\n")
+
+num_high <- tapply(employee_df$Job_Satisfaction == "High", employee_df$Department, sum)
+num_low <- tapply(employee_df$Job_Satisfaction == "Low", employee_df$Department, sum)
+satis_ratio <- num_high/num_low 
+print(satis_ratio)
+
+# error here that reads "arguments must have same length", can't figure out how to resolve... 
+#tapply(employee_df$Turnout_Risk == "Yes", employee_df$Department, mean)
+#which.max(tapply(employee_df$Turnout_Risk == "Yes", employee_df$Department, mean)) 
+```
+
+### 2.2
+
+```{r}
+# I cannot figure out how to find the average age of the top 5
+# highest paid employees in each department, so am moving on to
+# the other parts of this question... 
+
+q75 <- quantile(employee_df$Salary, 0.75)
+q25 <- quantile(employee_df$Salary, 0.25)
+q75_hours <- mean(employee_df$Work_Hours[employee_df$Salary > q75])
+q25_hours <- mean(employee_df$Work_Hours[employee_df$Salary < q25])
+cat("Work hours for workers earning salaries above the 75th percentile:", q75_hours, "\n")
+cat("Work hours for workers earning salaries below the 25th percentile:", q25_hours, "\n")
+
+recent_var <- var(employee_df$Salary[employee_df$Years_at_Company <= 5])
+recent_sd <- sd(employee_df$Salary[employee_df$Years_at_Company <= 5])
+longtime_var <- var(employee_df$Salary[employee_df$Years_at_Company > 10])
+longtime_sd <- sd(employee_df$Salary[employee_df$Years_at_Company > 10])
+cat("Salary Variance for Employees of <= 5 Years:", recent_var, "\n")
+cat("Salary Standard Deviation for Employees of <= 5 Years:", recent_sd, "\n")
+cat("Salary Variance for Employees of >10 Years:", longtime_var, "\n")
+cat("Salary Standard Deviation for Employees of >10 Years:", longtime_sd, "\n")
+
+median_salary <- median(employee_df$Salary)
+low_satis_salary <- sum(employee_df$Job_Satisfaction == "Low" & employee_df$Salary < median_salary)
+cat("Number of employees with low job satisfaction who are paid below the median salary:", 
+    low_satis_salary, "\n")
+```
+
+### 2.3
+
+```{r}
+par(mfrow = c(1, 2)) 
+
+employee_df$tenure_groups <- cut(
+  employee_df$Years_at_Company, breaks = c(-1, 5, 15, Inf),
+  labels = c("Short", "Medium", "Long")
+)
+
+# Had been getting error when I just did c(-1, 5, 15), 
+# so went to stack exchange and learned to use Inf: 
+# https://stackoverflow.com/questions/58497226/cutting-a-variable-into-pieces-in-r 
+
+barplot(table(employee_df$tenure_groups),
+        col = c("pink", "red", "darkred"),
+        border = "black",
+        main = "# of Employees Per Tenure Group",
+        xlab = "Tenure Group", ylab = "# of Employees",
+        names.arg = c("SHORT", "MEDIUM", "LONG"))
+# I don't know why the PDF doesn't show the "MEDIUM" bar... 
+# Maybe because it's too compact a space? 
+# Regardless, "MEDIUM" is here. 
+
+boxplot(Salary ~ tenure_groups, 
+        data = employee_df, 
+        notch = T,
+        col = c("pink", "red", "darkred"),
+        border = "black",
+        main = "Salary Per Tenure Group",
+        xlab = "Tenure Group", ylab = "Salary")
+
+# Visually, I can tell that there are no outliers. Otherwise, those 
+# data points would have appeared as points above/below the whiskers 
+# of the boxplot. Information from: 
+# https://stackoverflow.com/questions/59737908/how-do-i-find-the-actual-outliers-in-the-boxplot-in-r 
+```
+
+### 2.4
+
+```{r}
+og_satis <- tapply(employee_df$Salary, employee_df$Job_Satisfaction, mean)
+salary_satis_df <- employee_df[employee_df$Work_Hours <= 50, ]
+parttime_satis <- tapply(salary_satis_df$Salary, salary_satis_df$Job_Satisfaction, mean)
+print(og_satis)
+print(parttime_satis) 
+
+# Filtering out the employees who work over 50 hours a week had the 
+# following effects: first, the average salary of highly satisfied 
+# employees increased by around 2,500; second, the average salary of 
+# low satisfied employees increased slightly by around 300; third, the 
+# average salary of medium satisfied employees decreased by around 1,000.
+```
+
+```{r}
+par(mfrow = c(1,2))
+hist(employee_df$Salary, 
+     breaks = 10, 
+     # I did what the assignment asked and set the # of bins to
+     # 10, but for some reason it only produces 12. 
+     col = "pink", 
+     border = "black",
+     main = "Salary (All)", 
+     xlab = "Salary", 
+     ylab = "# of Employees", 
+     ylim = c(0, 80))
+
+hist(salary_satis_df$Salary, 
+     breaks = 10, 
+     col = "darkred", 
+     border = "black",
+     main = "Salary (<= 50 Work Hours)", 
+     xlab = "Salary",
+     ylab = "# of Employees", 
+     ylim = c(0, 80))
+
+# Did help(hist) in the console because I wanted to standardize
+# the y axes for both plots. Found the argument ylim and used it. 
+```

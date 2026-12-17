@@ -1,0 +1,327 @@
+---
+title: "Homework3_LindenJames"
+author: "Linden James"
+date: "`r Sys.Date()`"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(tidyverse)
+```
+
+Load Data:
+
+```{r}
+dataset_1 <- read.csv("/Users/linde/Downloads/Dataset_1.csv", stringsAsFactors = T)
+dataset_2 <- read.csv("/Users/linde/Downloads/Dataset_2.csv", stringsAsFactors = T)
+dataset_3 <- read.csv("/Users/linde/Downloads/Dataset_3.csv", stringsAsFactors = T)
+```
+
+1\.
+
+```{r}
+data1 <- dataset_1 %>% 
+  pivot_longer(c('IL', 'IN', 'MI', 'OH', 'WI'), names_to = "state", values_to = "area") %>%
+  drop_na()
+
+# To avoid this document being 48 pages long, I am printing only the head. 
+print(head(data1))
+```
+
+2\.
+
+```{r}
+data2 <- dataset_2 %>% 
+  separate(race, into = c("popwhite", "popblack", "popamerindian", "popasian", "popother"), sep = "/", convert = T)
+
+print(head(data2))
+```
+
+3\.
+
+```{r}
+# Join by state 
+data_q3a <- left_join(data1, data2, by = "state")
+print(head(data_q3a))
+
+# Dimensions are currently 46,825 rows x 13 columns. 
+```
+
+```{r}
+# Counting NAs 
+print(sum(is.na(data_q3a)))  
+```
+
+```{r}
+# Join by state and county 
+data_q3b <- left_join(data1, data2, by = c("state", "county")) 
+print(head(data_q3b))
+
+# Dimensions: 527 rows x 12 columns. 
+```
+
+```{r}
+# Counting NAs 
+print(sum(is.na(data_q3b)))
+```
+
+4\.
+
+```{r}
+# Join by state 
+data_q4a <- right_join(data1, data2, by = "state")
+print(head(data_q4a))
+
+# Dimensions are currently 46,825 rows x 13 columns.
+```
+
+```{r}
+# Count NAs 
+print(sum(is.na(data_q4a)))
+```
+
+```{r}
+# Join by state and county 
+data_q4b <- right_join(data1, data2, by = c("state", "county"))
+print(head(data_q4b))
+
+# Dimensions are currently 527 rows x 12 columns.
+```
+
+```{r}
+# Count NAs 
+print(sum(is.na(data_q4b)))
+```
+
+5\.
+
+```{r}
+# Join by state 
+data_q5a <- full_join(data1, data2, by = "state")
+print(head(data_q5a))
+
+# Dimensions are currently 46,825 rows x 13 columns. <- this is a problem because it is the same for both the full_join and the outer joins... 
+```
+
+```{r}
+# Count NAs  
+print(sum(is.na(data_q5a)))
+```
+
+```{r}
+# Join by state and county 
+data_q5b <- full_join(data1, data2, by = c("state", "county"))
+print(head(data_q5b))
+
+# Dimensions are currently 527 rows x 12 columns.
+```
+
+```{r}
+# Count NAs 
+print(sum(is.na(data_q5b)))
+```
+
+6\.
+
+```{r}
+data <- inner_join(data1, data2, by = c("state", "county"))
+print(head(data))
+```
+
+7\.
+
+```{r}
+data_q7 <- data %>% 
+  select(!(c(PID, category))) %>% 
+  distinct() # https://dplyr.tidyverse.org/reference/distinct.html?q=distinct#null 
+
+print(head(data_q7))
+```
+
+8\.
+
+```{r}
+data_q8 <- data_q7 %>% 
+  mutate(popdensity = as.numeric(poptotal / area)) %>% 
+  mutate(percwhite = as.numeric(popwhite / poptotal)) %>% 
+  mutate(percblack = as.numeric(popblack / poptotal)) %>% 
+  mutate(percamerindian = as.numeric(popamerindian / poptotal)) %>% 
+  mutate(percasian = as.numeric(popasian / poptotal)) %>% 
+  mutate(percother = as.numeric(popother / poptotal)) 
+
+print(head(data_q8))
+```
+
+9\.
+
+```{r}
+# First have to tidy dataset_3 since the percentages aren't decimals 
+
+data3 <- dataset_3 %>% 
+  mutate(across(perchsd:percelderlypoverty, ~ .x / 100))
+
+print(head(data3))
+```
+
+```{r}
+data_q9 <- inner_join(data_q8, data3, by = c("state", "county"))
+
+print(head(data_q9))
+```
+
+10\.
+
+```{r}
+data_q10 <- data_q9 %>% 
+  mutate(popbelowpoverty = as.numeric(poptotal * percbelowpoverty)) %>% 
+  mutate(popadultpoverty = as.numeric(popwhite * percadultpoverty)) 
+
+print(head(data_q10))
+```
+
+11\.
+
+```{r}
+data_q11 <- data_q10 %>% 
+  relocate(inmetro, .after = popadultpoverty) %>% 
+  relocate(poptotal, .after = area) %>% 
+  relocate(popdensity, .after = poptotal)
+  
+print(head(data_q11))
+```
+
+12. 
+
+```{r}
+# Biggest and smallest state by total population 
+data_q12a <- data_q11 %>% 
+  group_by(state) %>% 
+  summarise(statepop = sum(poptotal))
+
+print(data_q12a)
+
+# By total population, the biggest state is Illinois, 
+# and the smallest state is Wisconsin. 
+```
+
+```{r}
+# Biggest and smallest state by total area 
+data_q12b <- data_q11 %>% 
+  group_by(state) %>% 
+  summarise(area_by_state = sum(area))
+
+print(data_q12b)
+
+# By total area, the biggest state is Michigan, 
+# and the smallest state is Indiana.  
+```
+
+```{r}
+# Average population density in each state 
+data_q12c <- data_q11 %>% 
+  group_by(state) %>% 
+  summarise(avpopdens = mean(popdensity))
+
+print(data_q12c)
+```
+
+```{r}
+# Population densities in each state by metro 
+data_q12d <- data_q11 %>% 
+  group_by(state, inmetro) %>% 
+  summarise(metropopdens = mean(popdensity))
+
+# print(data_q12d)
+
+data_q12_tidy1 <- pivot_wider(data_q12d, names_from = inmetro, values_from = metropopdens)
+data_q12_tidy2 <- rename(data_q12_tidy1, "Pop Density Without Metro" = "0", "Pop Density With Metro" = "1")
+print(data_q12_tidy2)
+```
+
+13\.
+
+```{r}
+# Average percentage of each racial group in all states combined 
+data_q13a <- data_q11 %>% 
+  summarise(across(percwhite:percother, mean))
+
+print(data_q13a)
+```
+
+```{r}
+# Average percentage of each racial group in each state separately 
+data_q13b <- data_q11 %>% 
+  group_by(state) %>% 
+  summarise(across(percwhite:percother, mean))
+
+print(data_q13b)
+```
+
+```{r}
+# Racial group percentages by metro in each state separately 
+data_q13c <- data_q11 %>% 
+  group_by(state, inmetro) %>% 
+  summarise(across(percwhite:percother, mean))
+
+print(data_q13c) 
+```
+
+Q13 results discussion: the percentages of each racial group were very similar for the individual groups, so the percentages for all states combined was not too different from each of the individual groups' percentages. In every state, the majority racial group is white. In all states except Wisconsin (where it is Amerindian), the second largest racial group is Black. The effect of being in a metro area on the racial distribution in each state doesn't seem to be too large.
+
+14\.
+
+```{r}
+# Average percentage of total pop under poverty in each state 
+data_q14a <- data_q11 %>% 
+  group_by(state) %>% 
+  summarise(pop_poverty = mean(percbelowpoverty)) 
+
+print(data_q14a) 
+```
+
+```{r}
+# Average percentage of total pop under poverty in each state by metro 
+data_q14b <- data_q11 %>% 
+  group_by(state, inmetro) %>% 
+  summarise(perc_poverty = mean(percbelowpoverty)) 
+
+# print(data_q14b) 
+
+data_q14_tidy1 <- pivot_wider(data_q14b, names_from = inmetro, values_from = perc_poverty)
+data_q14_tidy2 <- rename(data_q14_tidy1, "Average Percentage of Total Pop Under Poverty Without Metro" = "0", "Average Percentage of Total Pop Under Poverty With Metro" = "1")
+print(head(data_q14_tidy2))
+```
+
+Q14 results discussion part 1: there appears to generally be a higher average percentage of people under poverty in non-metropolitan counties.
+
+```{r}
+# Filter out counties with < 50,000 residents 
+data_q14_filtered <- data_q11 %>% 
+  filter(poptotal > 50000)
+
+print(data_q14_filtered)
+```
+
+```{r}
+# Average poverty percent on filtered data 
+data_q14c <- data_q14_filtered %>% 
+  group_by(state) %>% 
+  summarise(perc_poverty_filt = mean(percbelowpoverty)) 
+
+print(data_q14c)
+```
+
+```{r}
+# Average poverty percent by metro on filtered data 
+data_q14d <- data_q14_filtered %>% 
+  group_by(state, inmetro) %>% 
+  summarise(perc_poverty_filt_metro = mean(percbelowpoverty)) 
+
+#print(data_q14d)
+data_q14_tidy3 <- pivot_wider(data_q14d, names_from = inmetro, values_from = perc_poverty_filt_metro)
+data_q14_tidy4 <- rename(data_q14_tidy3, "Average Percentage of Total Pop Under Poverty Without Metro" = "0", "Average Percentage of Total Pop Under Poverty With Metro" = "1")
+print(data_q14_tidy4)
+```
+
+Q14 results discussion part 2: Filtering out counties with fewer than 50,000 residents had the effect of increasing the average percentage of the total population under poverty, both in metropolitan counties and non-metropolitan counties.
