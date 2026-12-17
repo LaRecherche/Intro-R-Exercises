@@ -1,2 +1,2 @@
 # Intro-R-Exercises
-For STAT2102 and 2103
+For Intro to R Programming and Applied Linear Regression Analysis.
